@@ -1,1 +1,0 @@
-export { default as Game3DApp } from './Game3DApp';

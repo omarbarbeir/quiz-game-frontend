@@ -239,7 +239,7 @@ const categories = [
 
   {
     id: 'trap_opponent',
-    name: 'البس خصمك',
+    name: 'لبس خصمك',
     icon: '🎯',
     colors: ['#dc2626', '#be123c'],
     subcategories: []
@@ -255,7 +255,7 @@ const categories = [
 
   {
     id: 'heads_up',
-    name: 'البس على راسك',
+    name: 'على راسك',
     icon: '🎯',
     colors: ['#f43f5e', '#ea580c'],
     subcategories: []
