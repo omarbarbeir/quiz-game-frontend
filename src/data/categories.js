@@ -333,6 +333,9 @@ const categories = [
     subcategories: []
   },
 
+  { id: 'reverse-audio', name: 'الصوت المعكوس', icon: '🎙️', subcategories: [] },
+  { id: 'football-auction', name: 'مزاد الكورة', icon: '⚽', subcategories: [] }
+
   // {
   //   id: 'court_game',
   //   name: '⚖️ المحكمة',
@@ -341,14 +344,6 @@ const categories = [
   //   subcategories: [],
   // },
 
-
-//   {
-//   id: 'test_3d',
-//   name: 'اختبار 3D',
-//   icon: '🧪',
-//   description: 'نسخة تجريبية للعبة 3D',
-//   subcategories: [],
-// },
 ];
 
 export default categories;

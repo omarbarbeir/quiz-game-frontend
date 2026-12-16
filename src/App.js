@@ -31,12 +31,8 @@ import MemoryGrid from './components/MemoryGrid';
 import Chess from './components/Chess';
 import Backgammon from './components/Backgammon';
 import SnakesLadders from './components/SnakesLadders';
-// import EscapeRoomApp from './components/EscapeRoom/EscapeRoomApp';
 import SwordRound from './components/SwordRound';
 import BracketRound from './components/BracketRound';
-import MainMenu from './components/EscapeRoom/MainMenu';
-import StoryGame from './components/EscapeRoom/StoryGame';
-import { Game3DApp } from './components/Game3D';
 import SpyRound from './components/SpyRound';
 
 
@@ -235,12 +231,12 @@ function App() {
     };
     
     const handleQuestionChanged = (question) => {
-       console.log('🎵 وصل:', {
-        category: question?.category,
-        hasAudio: !!question?.audio,
-        hasAudio2: !!question?.audio2,
-        id: question?.id,
-      });
+      //  console.log('🎵 وصل:', {
+      //   category: question?.category,
+      //   hasAudio: !!question?.audio,
+      //   hasAudio2: !!question?.audio2,
+      //   id: question?.id,
+      // });
       setCurrentQuestion(question);
       setActivePlayer(null);
       setBuzzerLocked(false);
@@ -604,11 +600,6 @@ function App() {
     //   return;
     // }
 
-    if (selectedCategory === 'test_3d') {
-      socket.emit('launch_game', { roomCode, gameId: 'test_3d' });
-      return;
-    }
-
     if (selectedCategory === 'escape_room') {
       setCurrentGame('escape_room_hub');
       return;
@@ -891,36 +882,6 @@ function App() {
                 onExit={closeGame}
               />
 
-              ) : currentGame === 'escape_room_hub' ? (
-                <MainMenu
-                  onExit={(action, storyId) => {
-                    if (action === 'start' && storyId) {
-                      setSelectedStoryId(storyId);
-                      setCurrentGame('escape_room_game');
-                    } else {
-                      // خروج كامل
-                      setCurrentGame(null);
-                      setSelectedCategory(null);
-                      setSelectedSubcategory(null);
-                    }
-                  }}
-                />
-
-              ) : currentGame === 'escape_room_game' && selectedStoryId ? (
-                <StoryGame
-                  storyId={selectedStoryId}
-                  socket={socket}
-                  roomCode={roomCode}
-                  playerId={playerId}
-                  playerName={playerName}
-                  isAdmin={isAdmin}
-                  onExit={() => {
-                    // رجوع لبوابة القصص
-                    setSelectedStoryId(null);
-                    setCurrentGame('escape_room_hub');
-                  }}
-                />
-
                 ) : currentGame === 'sword_of_knowledge' ? (
                 <SwordRound
                   socket={socket} roomCode={roomCode}
@@ -936,10 +897,6 @@ function App() {
                   isAdmin={isAdmin} players={players}
                   onExit={closeGame}
                 />
-
-                ) : currentGame === 'test_3d' ? (
-                  <Game3DApp onExit={() => setCurrentGame(null)}
-                  />
 
                 ) : currentQuestion?.category === 'spy' ? (
                   <SpyRound

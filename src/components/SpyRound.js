@@ -520,7 +520,16 @@ export default function SpyRound({
   const showVotingBar = !!currentQuestion;
 
   const [voteProgress, setVoteProgress] = useState({ voted: 0, total: 0, allVoted: false });
+  const [cancelNotice, setCancelNotice] = useState(null);
 
+  // آخر نسخة من onBackToCategories (عشان التايمر ميتأثرش لو الـ parent عمل re-render)
+  const onBackRef   = useRef(onBackToCategories);
+  const cancelTimer = useRef(null);
+  onBackRef.current = onBackToCategories;
+
+  // ✅ بنصفّر الـ progress لما المودال يتفتح/يتقفل بس.
+  //    (قبل كده كان بيتصفّر كمان كل ما players.length يتغير، فلو لاعب فصل
+  //    أثناء التصويت الـ progress كان بيرجع 0 والزرار يفضل مقفول)
   useEffect(() => {
     if (showSpyVoteModal) {
       setVoteProgress({
@@ -531,7 +540,8 @@ export default function SpyRound({
     } else {
       setVoteProgress({ voted: 0, total: 0, allVoted: false });
     }
-  }, [showSpyVoteModal, players.length]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showSpyVoteModal]);
 
   useEffect(() => {
     if (!socket) return;
@@ -552,6 +562,26 @@ export default function SpyRound({
       socket.off('spy_back_to_lobby', handleBackToLobby);
     };
   }, [socket, onBackToCategories]);
+
+  // ✅ الجولة اتلغت (الجاسوس خرج أو اللاعبين مبقوش كفاية):
+  //    نعرض رسالة لحد ما الكل يقراها وبعدها نرجع لشاشة الفئات
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleCancelled = ({ reason } = {}) => {
+      setCancelNotice(reason || 'الجولة اتلغت');
+      clearTimeout(cancelTimer.current);
+      cancelTimer.current = setTimeout(() => {
+        setCancelNotice(null);
+        if (onBackRef.current) onBackRef.current();
+      }, 2500);
+    };
+
+    socket.on('spy_round_cancelled', handleCancelled);
+    return () => socket.off('spy_round_cancelled', handleCancelled);
+  }, [socket]);
+
+  useEffect(() => () => clearTimeout(cancelTimer.current), []);
 
   return (
     <div
@@ -643,7 +673,7 @@ export default function SpyRound({
       </div>
 
       <AnimatePresence>
-        {showSpyVoteModal && (
+        {showSpyVoteModal && !cancelNotice && (
           <VoteModal
             players={players}
             playerId={playerId}
@@ -667,6 +697,24 @@ export default function SpyRound({
               if (onNewRound) onNewRound();
             }}
           />
+        )}
+      </AnimatePresence>
+
+      {/* ✅ إشعار إلغاء الجولة */}
+      <AnimatePresence>
+        {cancelNotice && (
+          <div className="pointer-events-none fixed inset-x-0 top-6 z-[60] flex justify-center px-4">
+            <motion.div
+              key="cancel-notice"
+              initial={{ opacity: 0, y: -16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -16 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 26 }}
+              className="px-5 py-3 rounded-2xl border border-red-800/50 bg-red-950/80 backdrop-blur-md text-red-200 text-sm text-center max-w-md"
+            >
+              {cancelNotice}
+            </motion.div>
+          </div>
         )}
       </AnimatePresence>
     </div>

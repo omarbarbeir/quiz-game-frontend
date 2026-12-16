@@ -20,6 +20,8 @@ import BingoRound from './BingoRound';
 import BattleshipRound from './BattleshipRound';
 import SwordRound from './SwordRound';
 import HangmanRound from './HangmanRound';
+import ReverseAudioRound from './ReverseAudioRound';
+import FootballAuctionRound from './FootballAuctionRound';
 import { GOLD, BG_GRADIENT, GLASS, BTN_PRIMARY, BTN_OUTLINE } from '../theme/goldenNoir';
 
 const labelStyle = {
@@ -67,6 +69,12 @@ const AdminPanel = ({
   const handleExitWhiteboard = () => { onCategorySelect(null); onSubcategorySelect(null); onPlayQuestion({ id: null, category: null, text: '', answer: '' }); };
   const handleExitSword = () => { onCategorySelect(null); onSubcategorySelect(null); onPlayQuestion({ id: null, category: null, text: '', answer: '' }); };
   const handleExitHangman = () => { onCategorySelect(null); onSubcategorySelect(null); onPlayQuestion({ id: null, category: null, text: '', answer: '' }); };
+  const handleExitReverseAudio = () => {
+    socket.emit('reverse_audio_soft_exit', { roomCode });
+    onCategorySelect(null);
+    onSubcategorySelect(null);
+    onPlayQuestion({ id: null, category: null, text: '', answer: '' });
+  };
 
   // Spy listeners
   useEffect(() => {
@@ -119,6 +127,19 @@ const AdminPanel = ({
   useEffect(() => { if (selectedCategory === 'civil_registry') socket.emit('launch_game', { roomCode, gameId: 'civil_registry' }); }, [selectedCategory, socket, roomCode]);
   useEffect(() => { if (selectedCategory === 'urbex_game') socket.emit('launch_game', { roomCode, gameId: 'urbex_game' }); }, [selectedCategory, socket, roomCode]);
   useEffect(() => { if (selectedCategory === 'court_game') socket.emit('launch_game', { roomCode, gameId: 'court_game' }); }, [selectedCategory, socket, roomCode]);
+  useEffect(() => {
+  if (selectedCategory === 'reverse-audio' && currentQuestion?.category !== 'reverse-audio') {
+      onPlayQuestion({ id: 'reverse-audio', category: 'reverse-audio', text: 'الصوت المعكوس', answer: '' });
+    }
+  }, [selectedCategory, currentQuestion, onPlayQuestion]);
+
+  useEffect(() => {
+    if (selectedCategory === 'football-auction') {
+      onPlayQuestion({ id: 'football-auction', category: 'football-auction', text: 'مزاد الكورة', answer: '' });
+    }
+  }, [selectedCategory, onPlayQuestion]);
+
+  
 
   // ====== Fullscreen game returns (unchanged) ======
   if (currentQuestion?.category === 'sword-of-knowledge') {
@@ -170,6 +191,10 @@ const AdminPanel = ({
     return <GridGame socket={socket} roomCode={roomCode} playerId={playerId} onLeaveRoom={handleBackToCategories} />;
   }
 
+  if (currentQuestion?.category === 'football-auction') {
+    return <FootballAuctionRound socket={socket} roomCode={roomCode} players={players} playerId={playerId} isAdmin={true} onLeaveRoom={() => { onCategorySelect(null); onPlayQuestion(null); }} />;
+  }
+
   if (selectedCategory === 'bingo') {
     return (
       <BingoRound
@@ -179,6 +204,17 @@ const AdminPanel = ({
         isAdmin={true}
         onLeaveRoom={handleBackToCategories}
         onBackToLobby={handleBackToCategories}
+      />
+    );
+  }
+
+  if (currentQuestion?.category === 'reverse-audio') {
+    return (
+      <ReverseAudioRound
+        socket={socket} roomCode={roomCode} players={players}
+        playerId={playerId} isAdmin={true}
+        onLeaveRoom={handleExitReverseAudio}
+        onScoreChange={onScoreChange}
       />
     );
   }
@@ -263,6 +299,8 @@ const AdminPanel = ({
       </div>
     );
   }
+
+  
 
   const handleVoteSubmit = (targetId) => {
     setVotedFor(targetId);

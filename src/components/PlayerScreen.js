@@ -21,6 +21,8 @@ import BingoRound from './BingoRound';
 import BattleshipRound from './BattleshipRound';
 import SwordRound from './SwordRound';
 import HangmanRound from './HangmanRound';
+import ReverseAudioRound from './ReverseAudioRound';
+import FootballAuctionRound from './FootballAuctionRound';
 import { GOLD, BG_GRADIENT, GLASS, BTN_PRIMARY, BTN_OUTLINE } from '../theme/goldenNoir';
 
 const labelStyle = {
@@ -51,7 +53,7 @@ const PlayerScreen = ({
   cardGameState,
   onExitCardGame,
 }) => {
-  console.log('🎬 PlayerScreen render | category:', currentQuestion?.category, '| full:', currentQuestion);
+  // console.log('🎬 PlayerScreen render | category:', currentQuestion?.category, '| full:', currentQuestion);
 
   const [showReloadWarning, setShowReloadWarning] = useState(false);
   const isActivePlayer = activePlayer === playerId;
@@ -226,6 +228,20 @@ const PlayerScreen = ({
 
   if (currentQuestion?.category === 'hangman') {
     return <HangmanRound socket={socket} roomCode={roomCode} playerId={playerId} playerName={playerName} isAdmin={false} players={players} onExit={onLeaveRoom} />;
+  }
+
+  if (currentQuestion?.category === 'reverse-audio') {
+    return (
+      <ReverseAudioRound
+        socket={socket} roomCode={roomCode} players={players}
+        playerId={playerId} isAdmin={false}
+        onLeaveRoom={onLeaveRoom} onScoreChange={null}
+      />
+    );
+  }
+
+  if (currentQuestion?.category === 'football-auction') {
+    return <FootballAuctionRound socket={socket} roomCode={roomCode} players={players} playerId={playerId} isAdmin={false} onLeaveRoom={onLeaveRoom} />;
   }
 
   if (currentQuestion?.category === 'mafiosa') {

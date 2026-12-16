@@ -2,26 +2,45 @@ import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion';
 
 // =====================================================
-// 🎨 Colors
+// 🎨 Design tokens — "ملف سري" : ورق فاتح + أحمر/أزرق صريحين
+// Palette: #F8FAFC  #2C99D5  #EB2F33  (+ #080F1B حبر, #D8C3A0 رملي, #FFD21F هايلايتر)
 // =====================================================
 const C = {
-  bg0: '#050510',
-  bg1: '#0a0a14',
-  card: '#111122',
-  border: '#1e1e35',
-  red: '#dc2626',
-  redSoft: '#7f1d1d',
-  blue: '#2563eb',
-  blueSoft: '#1e3a8a',
-  neutral: '#64748b',
-  assassin: '#000000',
-  text: '#e5e7eb',
-  textDim: '#94a3b8',
-  textMuted: '#64748b',
-  amber: '#f59e0b',
+  paper: '#F8FAFC',
+  paper2: '#EDF1F5',
+  card: '#FFFFFF',
+  line: '#D5DCE5',
+  lineDeep: '#BFC9D6',
+  ink: '#080F1B',
+  inkDim: '#4A5568',
+  inkMute: '#7B8798',
+  red: '#EB2F33',
+  redDeep: '#B3191D',
+  redTint: '#FDE8E9',
+  blue: '#2C99D5',
+  blueDeep: '#1A6E9C',
+  blueTint: '#E2F2FA',
+  sand: '#D8C3A0',
+  sandDeep: '#A8926B',
+  sandTint: '#F4EDDF',
+  gold: '#FFD21F',
+  goldDeep: '#C9A100',
 };
 
 const TEAM_LABEL = { red: 'الفريق الأحمر', blue: 'الفريق الأزرق' };
+const TEAM_COLOR = { red: C.red, blue: C.blue };
+
+// =====================================================
+// 🔤 Font
+// =====================================================
+const FontStyle = () => (
+  <style>{`
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;600;800;900&display=swap');
+    .cn-root { font-family: 'Noto Kufi Arabic', 'Cairo', system-ui, sans-serif; }
+    .cn-scroll::-webkit-scrollbar { width: 6px; }
+    .cn-scroll::-webkit-scrollbar-thumb { background: ${C.lineDeep}; border-radius: 6px; }
+  `}</style>
+);
 
 // =====================================================
 // 🔊 Sounds
@@ -67,129 +86,78 @@ function useSoundEffects() {
 }
 
 // =====================================================
-// 🌌 Background
+// 🗂️ Background — ورق مرقّط + شريط أحمر/أزرق فوق
 // =====================================================
 const BackgroundFX = () => (
   <div className="pointer-events-none fixed inset-0 overflow-hidden">
-    <div className="absolute inset-0 bg-[#050510]" />
-    <motion.div
-      className="absolute -top-1/4 -left-1/4 w-[70vw] h-[70vw] rounded-full opacity-40 blur-3xl"
-      style={{ background: 'radial-gradient(circle, #dc2626 0%, transparent 65%)' }}
-      animate={{ x: [0, 80, 0], y: [0, 60, 0] }}
-      transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
+    <div
+      className="absolute inset-0"
+      style={{
+        background: C.paper,
+        backgroundImage: `radial-gradient(${C.line} 1.2px, transparent 1.2px)`,
+        backgroundSize: '22px 22px',
+      }}
     />
-    <motion.div
-      className="absolute -bottom-1/4 -right-1/4 w-[70vw] h-[70vw] rounded-full opacity-40 blur-3xl"
-      style={{ background: 'radial-gradient(circle, #2563eb 0%, transparent 65%)' }}
-      animate={{ x: [0, -80, 0], y: [0, -60, 0] }}
-      transition={{ duration: 26, repeat: Infinity, ease: 'easeInOut' }}
-    />
-    <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,#050510_95%)]" />
+    <div className="absolute top-0 inset-x-0 h-1.5 flex">
+      <div className="flex-1" style={{ background: C.red }} />
+      <div className="flex-1" style={{ background: C.blue }} />
+    </div>
   </div>
 );
 
 // =====================================================
-// 💎 Glass
+// 🔘 Button — زرار ملموس بضلّ سفلي صلب
 // =====================================================
-const GlassButton = ({ children, onClick, disabled, variant = 'primary', size = 'md', className = '' }) => {
-  const variants = {
-    primary: { c1: '#22d3ee', c2: '#a855f7', text: '#e0f2fe', glow: '34,211,238' },
-    red:     { c1: '#f87171', c2: '#dc2626', text: '#fee2e2', glow: '248,113,113' },
-    blue:    { c1: '#60a5fa', c2: '#2563eb', text: '#dbeafe', glow: '96,165,250' },
-    success: { c1: '#34d399', c2: '#10b981', text: '#d1fae5', glow: '52,211,153' },
-    amber:   { c1: '#fbbf24', c2: '#f97316', text: '#fef3c7', glow: '251,191,36' },
-    neutral: { c1: '#94a3b8', c2: '#475569', text: '#e2e8f0', glow: '148,163,184' },
-  };
-  const v = variants[variant] || variants.primary;
-  const sizes = {
-    sm: 'px-3 py-1.5 text-xs',
-    md: 'px-5 py-2.5 text-sm',
-    lg: 'px-7 py-3.5 text-base',
-  };
+const BTN = {
+  ink:   { bg: C.ink,  fg: '#fff',  bd: C.ink,      sh: '#000' },
+  red:   { bg: C.red,  fg: '#fff',  bd: C.red,      sh: C.redDeep },
+  blue:  { bg: C.blue, fg: '#fff',  bd: C.blue,     sh: C.blueDeep },
+  gold:  { bg: C.gold, fg: C.ink,   bd: C.gold,     sh: C.goldDeep },
+  ghost: { bg: '#fff', fg: C.ink,   bd: C.lineDeep, sh: C.lineDeep },
+};
+const VARIANT_MAP = { primary: 'ink', success: 'ink', amber: 'gold', neutral: 'ghost' };
+const SIZES = {
+  sm: 'px-3 py-1.5 text-xs',
+  md: 'px-5 py-2.5 text-sm',
+  lg: 'px-7 py-3.5 text-base',
+};
 
+const GlassButton = ({ children, onClick, disabled, variant = 'primary', size = 'md', className = '' }) => {
+  const v = BTN[VARIANT_MAP[variant] || variant] || BTN.ink;
   return (
     <motion.button
-      whileHover={!disabled ? { scale: 1.02, y: -1 } : {}}
-      whileTap={!disabled ? { scale: 0.97 } : {}}
+      whileHover={!disabled ? { y: -1 } : {}}
+      whileTap={!disabled ? { y: 3, boxShadow: `0 1px 0 ${v.sh}` } : {}}
       onClick={onClick}
       disabled={disabled}
-      className={`relative group ${disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'} ${className}`}
+      className={`rounded-xl font-extrabold ${SIZES[size]} ${
+        disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
+      } ${className}`}
       style={{
-        filter: !disabled ? `drop-shadow(0 4px 12px rgba(${v.glow}, 0.15))` : 'none',
+        background: v.bg,
+        color: v.fg,
+        border: `2px solid ${v.bd}`,
+        boxShadow: disabled ? 'none' : `0 4px 0 ${v.sh}`,
       }}
     >
-      {/* Outer rotating border (subtle) */}
-      <span className="absolute inset-0 rounded-xl overflow-hidden p-[1px]">
-        <motion.span
-          className="absolute inset-[-150%]"
-          style={{
-            background: `conic-gradient(from 0deg,
-              transparent 0%,
-              ${v.c1}80 20%,
-              transparent 35%,
-              transparent 65%,
-              ${v.c2}80 80%,
-              transparent 100%)`,
-          }}
-          animate={{ rotate: 360 }}
-          transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
-        />
-        <span
-          className="absolute inset-[1px] rounded-xl"
-          style={{
-            background: `linear-gradient(145deg,
-              rgba(255,255,255,0.08),
-              rgba(255,255,255,0.02) 40%,
-              rgba(0,0,0,0.15))`,
-            backdropFilter: 'blur(20px) saturate(150%)',
-            WebkitBackdropFilter: 'blur(20px) saturate(150%)',
-          }}
-        />
-      </span>
-
-      {/* Inner content */}
-      <span
-        className={`relative block rounded-xl ${sizes[size]} font-bold transition-colors duration-300`}
-        style={{
-          color: v.text,
-          background: `linear-gradient(180deg,
-            rgba(255,255,255,0.06) 0%,
-            rgba(255,255,255,0.02) 100%)`,
-        }}
-      >
-        {/* Top shine */}
-        <span
-          className="pointer-events-none absolute inset-x-0 top-0 h-px"
-          style={{
-            background: `linear-gradient(90deg,
-              transparent,
-              rgba(255,255,255,0.4) 50%,
-              transparent)`,
-          }}
-        />
-        {/* Inner soft glow */}
-        <span
-          className="pointer-events-none absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-          style={{
-            background: `radial-gradient(ellipse at center,
-              rgba(${v.glow}, 0.15) 0%,
-              transparent 70%)`,
-          }}
-        />
-        <span className="relative flex items-center justify-center gap-2">{children}</span>
-      </span>
+      <span className="flex items-center justify-center gap-2">{children}</span>
     </motion.button>
   );
 };
 
+// =====================================================
+// 🪪 Panel — كارت أبيض بحد وضلّ صلب
+// =====================================================
 const GlassCard = ({ children, className = '', accent = null }) => (
-  <div className={`relative rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-2xl overflow-hidden ${className}`}>
-    {accent && (
-      <div className="absolute inset-0 opacity-[0.07] pointer-events-none"
-        style={{ background: `radial-gradient(circle at top right, ${accent}, transparent 70%)` }} />
-    )}
-    <span className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent" />
-    <div className="relative">{children}</div>
+  <div
+    className={`relative rounded-2xl ${className}`}
+    style={{
+      background: C.card,
+      border: `2px solid ${accent || C.line}`,
+      boxShadow: `0 4px 0 ${accent ? accent + '66' : C.line}`,
+    }}
+  >
+    {children}
   </div>
 );
 
@@ -197,8 +165,8 @@ const GlassCard = ({ children, className = '', accent = null }) => (
 // 🎊 Confetti
 // =====================================================
 const Confetti = () => {
-  const colors = ['#22d3ee', '#a855f7', '#ec4899', '#fbbf24', '#10b981', '#dc2626', '#2563eb'];
-  const pieces = Array.from({ length: 80 });
+  const colors = [C.red, C.blue, C.gold, C.ink, C.sand];
+  const pieces = Array.from({ length: 70 });
   return (
     <div className="pointer-events-none fixed inset-0 overflow-hidden z-20">
       {pieces.map((_, i) => {
@@ -208,11 +176,14 @@ const Confetti = () => {
         const c = colors[Math.floor(Math.random() * colors.length)];
         const s = 6 + Math.random() * 8;
         return (
-          <motion.div key={i} className="absolute rounded-sm"
+          <motion.div
+            key={i}
+            className="absolute rounded-sm"
             style={{ left: `${left}%`, top: '-5%', width: s, height: s * 1.8, background: c }}
             initial={{ y: 0, rotate: 0, opacity: 1 }}
             animate={{ y: '110vh', rotate: 900 + Math.random() * 720, opacity: [1, 1, 1, 0] }}
-            transition={{ duration: dur, delay, ease: 'easeIn', repeat: Infinity, repeatDelay: Math.random() * 2 }} />
+            transition={{ duration: dur, delay, ease: 'easeIn', repeat: Infinity, repeatDelay: Math.random() * 2 }}
+          />
         );
       })}
     </div>
@@ -220,44 +191,28 @@ const Confetti = () => {
 };
 
 // =====================================================
-// 📇 Word Cell
+// 📇 Word Cell — بطاقة كلمة (حبر على ورق، تتقلب لون صلب)
 // =====================================================
+const CELL = {
+  red:      { bg: C.red,  fg: '#fff', tint: C.redTint,  edge: C.red,      sh: C.redDeep },
+  blue:     { bg: C.blue, fg: '#fff', tint: C.blueTint, edge: C.blue,     sh: C.blueDeep },
+  neutral:  { bg: C.sand, fg: C.ink,  tint: C.sandTint, edge: C.sand,     sh: C.sandDeep },
+  assassin: { bg: C.ink,  fg: '#fff', tint: C.ink,      edge: C.ink,      sh: '#000' },
+};
+
 const WordCell = ({ cell, canSeeColors, canGuess, onGuess }) => {
   const revealed = cell.revealed;
-  const showColor = canSeeColors || revealed;
+  const S = CELL[cell.color];
 
-  // ✅ Liquid glass colors — شفاف + لون خفيف
-  let glassBg, glassBorder, glowRgb, textColor, accentColor;
-  if (!showColor) {
-    glassBg = 'linear-gradient(145deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.01) 50%, rgba(0,0,0,0.15) 100%)';
-    glassBorder = 'rgba(255,255,255,0.08)';
-    glowRgb = '148,163,184';
-    textColor = '#e5e7eb';
-    accentColor = 'rgba(255,255,255,0.15)';
-  } else if (cell.color === 'red') {
-    glassBg = 'linear-gradient(145deg, rgba(239,68,68,0.18) 0%, rgba(220,38,38,0.08) 50%, rgba(127,29,29,0.15) 100%)';
-    glassBorder = 'rgba(248,113,113,0.4)';
-    glowRgb = '239,68,68';
-    textColor = '#fecaca';
-    accentColor = 'rgba(248,113,113,0.5)';
-  } else if (cell.color === 'blue') {
-    glassBg = 'linear-gradient(145deg, rgba(59,130,246,0.18) 0%, rgba(37,99,235,0.08) 50%, rgba(30,58,138,0.15) 100%)';
-    glassBorder = 'rgba(96,165,250,0.4)';
-    glowRgb = '59,130,246';
-    textColor = '#bfdbfe';
-    accentColor = 'rgba(96,165,250,0.5)';
-  } else if (cell.color === 'neutral') {
-    glassBg = 'linear-gradient(145deg, rgba(148,163,184,0.12) 0%, rgba(100,116,139,0.06) 50%, rgba(51,65,85,0.15) 100%)';
-    glassBorder = 'rgba(203,213,225,0.3)';
-    glowRgb = '148,163,184';
-    textColor = '#e2e8f0';
-    accentColor = 'rgba(203,213,225,0.4)';
-  } else if (cell.color === 'assassin') {
-    glassBg = 'linear-gradient(145deg, rgba(220,38,38,0.15) 0%, rgba(0,0,0,0.6) 50%, rgba(0,0,0,0.8) 100%)';
-    glassBorder = 'rgba(220,38,38,0.6)';
-    glowRgb = '220,38,38';
-    textColor = '#fca5a5';
-    accentColor = 'rgba(220,38,38,0.7)';
+  let bg = '#fff', fg = C.ink, bd = C.line, sh = C.lineDeep;
+  if (revealed && S) {
+    bg = S.bg; fg = S.fg; bd = S.bg; sh = S.sh;
+  } else if (canSeeColors && S) {
+    if (cell.color === 'assassin') {
+      bg = S.bg; fg = S.fg; bd = S.bg; sh = '#000';
+    } else {
+      bg = S.tint; bd = S.edge; sh = S.edge + 'AA';
+    }
   }
 
   const isClickable = canGuess && !revealed;
@@ -266,125 +221,43 @@ const WordCell = ({ cell, canSeeColors, canGuess, onGuess }) => {
     <motion.button
       onClick={() => isClickable && onGuess(cell.index)}
       disabled={!isClickable}
-      whileHover={isClickable ? { scale: 1.04, y: -3 } : {}}
-      whileTap={isClickable ? { scale: 0.97 } : {}}
-      animate={revealed ? { scale: [1, 1.06, 1] } : {}}
-      transition={{ duration: 0.35 }}
-      className={`relative rounded-2xl font-bold text-base sm:text-lg py-4 sm:py-6 px-1.5 aspect-[5/3] flex items-center justify-center text-center transition overflow-hidden ${
+      whileHover={isClickable ? { y: -3 } : {}}
+      whileTap={isClickable ? { y: 2 } : {}}
+      animate={revealed ? { y: 4, scale: [1, 1.05, 1] } : { y: 0 }}
+      transition={{ duration: 0.3 }}
+      className={`relative rounded-xl font-extrabold text-sm sm:text-lg px-1.5 aspect-[5/3] flex items-center justify-center text-center ${
         isClickable ? 'cursor-pointer' : 'cursor-default'
       }`}
       style={{
-        // ✅ Liquid Glass — الخلفية نفسها شفافة
-        background: glassBg,
-        backdropFilter: 'blur(16px) saturate(160%)',
-        WebkitBackdropFilter: 'blur(16px) saturate(160%)',
-        border: `1.5px solid ${glassBorder}`,
-        color: textColor,
-        boxShadow: revealed
-          ? `0 8px 28px -8px rgba(${glowRgb}, 0.55), inset 0 0 24px rgba(${glowRgb}, 0.12), inset 0 1px 0 rgba(255,255,255,0.15)`
-          : `0 4px 16px -8px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1)`,
-        opacity: revealed ? 0.85 : 1,
+        background: bg,
+        color: fg,
+        border: `2px solid ${bd}`,
+        boxShadow: revealed ? 'none' : `0 4px 0 ${sh}`,
       }}
     >
-      {/* ✅ Top shine line — إحساس زجاج */}
-      <span
-        className="pointer-events-none absolute inset-x-3 top-0 h-px"
-        style={{
-          background: `linear-gradient(90deg,
-            transparent,
-            rgba(255,255,255,0.5) 50%,
-            transparent)`,
-        }}
-      />
+      <span className="leading-tight">{cell.word}</span>
 
-      {/* ✅ Subtle radial highlight — لمعة داخلية علوية */}
-      <span
-        className="pointer-events-none absolute inset-0 rounded-2xl"
-        style={{
-          background: `radial-gradient(ellipse at 50% 0%, rgba(255,255,255,0.08) 0%, transparent 60%)`,
-        }}
-      />
-
-      {/* ✅ Accent glow عند الـ hover */}
-      {isClickable && (
+      {/* علامة اللون للكابتن (مش بس اللون — شكل كمان) */}
+      {canSeeColors && !revealed && cell.color !== 'assassin' && (
         <span
-          className="pointer-events-none absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+          className="absolute top-1.5 left-1.5 w-2 h-2"
           style={{
-            background: `radial-gradient(circle at center, rgba(${glowRgb}, 0.15), transparent 70%)`,
+            background: S?.edge,
+            borderRadius: cell.color === 'neutral' ? 2 : cell.color === 'red' ? 999 : 0,
+            transform: cell.color === 'blue' ? 'rotate(45deg)' : 'none',
           }}
         />
       )}
 
-      {/* ✅ X mark — خطوط ناعمة بتترسم */}
-      {revealed && (
-        <motion.svg
-          className="absolute inset-0 w-full h-full pointer-events-none z-20"
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-        >
-          <defs>
-            <linearGradient
-              id={`xGrad-${cell.index}`}
-              x1="0%" y1="0%" x2="100%" y2="100%"
-            >
-              <stop offset="0%" stopColor="white" stopOpacity="0.7" />
-              <stop offset="50%" stopColor="white" stopOpacity="0.3" />
-              <stop offset="100%" stopColor="white" stopOpacity="0.7" />
-            </linearGradient>
-          </defs>
-          <motion.line
-            x1="15" y1="15" x2="85" y2="85"
-            stroke={`url(#xGrad-${cell.index})`}
-            strokeWidth="4"
-            strokeLinecap="round"
-            initial={{ pathLength: 0, opacity: 0 }}
-            animate={{ pathLength: 1, opacity: 1 }}
-            transition={{ duration: 0.35, delay: 0.1, ease: 'easeOut' }}
-          />
-          <motion.line
-            x1="85" y1="15" x2="15" y2="85"
-            stroke={`url(#xGrad-${cell.index})`}
-            strokeWidth="4"
-            strokeLinecap="round"
-            initial={{ pathLength: 0, opacity: 0 }}
-            animate={{ pathLength: 1, opacity: 1 }}
-            transition={{ duration: 0.35, delay: 0.25, ease: 'easeOut' }}
-          />
-        </motion.svg>
-      )}
-
-      {/* ✅ Word */}
-      <span
-        className="relative leading-tight z-10 font-bold transition-opacity duration-300"
-        style={{
-          opacity: revealed ? 0.55 : 1,
-          textShadow: '0 1px 2px rgba(0,0,0,0.5)',
-        }}
-      >
-        {cell.word}
-      </span>
-
-      {/* ✅ Assassin skull */}
-      {revealed && cell.color === 'assassin' && (
+      {cell.color === 'assassin' && (revealed || canSeeColors) && (
         <motion.span
-          className="absolute top-1 right-1 text-base z-30"
-          initial={{ scale: 0, rotate: -180 }}
+          className="absolute top-1 right-1 text-sm sm:text-base"
+          initial={revealed ? { scale: 0, rotate: -180 } : false}
           animate={{ scale: 1, rotate: 0 }}
-          transition={{ delay: 0.4, type: 'spring', stiffness: 300 }}
+          transition={{ delay: 0.3, type: 'spring', stiffness: 300 }}
         >
           💀
         </motion.span>
-      )}
-
-      {/* ✅ Captain indicator (dot) — لو الكابتن يشوف اللون */}
-      {canSeeColors && !revealed && (
-        <span
-          className="pointer-events-none absolute top-1.5 left-1.5 w-1.5 h-1.5 rounded-full"
-          style={{
-            background: `rgb(${glowRgb})`,
-            boxShadow: `0 0 6px rgba(${glowRgb}, 0.9)`,
-          }}
-        />
       )}
     </motion.button>
   );
@@ -402,24 +275,20 @@ const ChatPanel = ({ chat, onSend, me, players, isMobileOpen, onClose }) => {
   const myTeam = me?.team;
   const isAdmin = me?.isAdmin;
 
-  // Auto-switch to team channel
   useEffect(() => {
     if (myTeam && !isAdmin) setChannel(myTeam);
   }, [myTeam, isAdmin]);
 
-  // Auto-scroll on new messages
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [chat?.length, channel]);
 
-  const filteredChat = useMemo(() => {
-    return (chat || []).filter((m) => m.channel === channel);
-  }, [chat, channel]);
+  const filteredChat = useMemo(() => (chat || []).filter((m) => m.channel === channel), [chat, channel]);
 
   const channels = [
-    { id: 'general', label: '📢 عام', color: '#94a3b8' },
+    { id: 'general', label: '📢 عام', color: C.ink },
     ...(myTeam === 'red' || isAdmin ? [{ id: 'red', label: '🔴 فريق أحمر', color: C.red }] : []),
     ...(myTeam === 'blue' || isAdmin ? [{ id: 'blue', label: '🔵 فريق أزرق', color: C.blue }] : []),
   ];
@@ -441,52 +310,36 @@ const ChatPanel = ({ chat, onSend, me, players, isMobileOpen, onClose }) => {
 
   return (
     <>
-      {/* Mobile overlay */}
-      {isMobileOpen && (
-        <div
-          className="fixed inset-0 bg-black/60 z-40 lg:hidden"
-          onClick={onClose}
-        />
-      )}
+      {isMobileOpen && <div className="fixed inset-0 bg-[#080F1B]/50 z-40 lg:hidden" onClick={onClose} />}
 
-      <div className={`
-        fixed lg:relative
-        inset-y-0 left-0
-        w-80 max-w-[85vw]
-        lg:w-80 lg:max-w-none
-        z-50 lg:z-auto
-        transition-transform duration-300
-        ${isMobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
-        h-full
-        flex flex-col
-      `}>
-        <GlassCard className="h-full flex flex-col rounded-none lg:rounded-2xl">
-          {/* Header */}
-          <div className="flex items-center justify-between p-3 border-b" style={{ borderColor: C.border }}>
+      <div
+        className={`
+          fixed lg:relative inset-y-0 left-0 w-80 max-w-[85vw] lg:w-80 lg:max-w-none
+          z-50 lg:z-auto transition-transform duration-300
+          ${isMobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+          h-full flex flex-col
+        `}
+      >
+        <GlassCard className="h-full flex flex-col rounded-none lg:rounded-2xl overflow-hidden">
+          <div className="flex items-center justify-between p-3" style={{ background: C.ink, color: '#fff' }}>
             <div className="flex items-center gap-2">
               <span className="text-lg">💬</span>
-              <span className="font-bold">الشات</span>
+              <span className="font-extrabold">الشات</span>
             </div>
-            <button
-              onClick={onClose}
-              className="lg:hidden text-slate-400 hover:text-white text-2xl leading-none"
-            >
+            <button onClick={onClose} className="lg:hidden text-2xl leading-none opacity-80 hover:opacity-100">
               ×
             </button>
           </div>
 
-          {/* Channels */}
-          <div className="flex gap-1 p-2 border-b" style={{ borderColor: C.border }}>
+          <div className="flex gap-1 p-2" style={{ borderBottom: `2px solid ${C.line}`, background: C.paper2 }}>
             {channels.map((ch) => (
               <button
                 key={ch.id}
                 onClick={() => setChannel(ch.id)}
-                className={`flex-1 px-2 py-1.5 rounded-lg text-xs font-bold transition ${
-                  channel === ch.id ? 'text-white' : 'text-slate-400 hover:text-white'
-                }`}
+                className="flex-1 px-2 py-1.5 rounded-lg text-xs font-extrabold transition"
                 style={{
-                  background: channel === ch.id ? `${ch.color}25` : 'transparent',
-                  border: channel === ch.id ? `1px solid ${ch.color}80` : '1px solid transparent',
+                  background: channel === ch.id ? ch.color : 'transparent',
+                  color: channel === ch.id ? '#fff' : C.inkDim,
                 }}
               >
                 {ch.label}
@@ -494,29 +347,25 @@ const ChatPanel = ({ chat, onSend, me, players, isMobileOpen, onClose }) => {
             ))}
           </div>
 
-          {/* Messages */}
-          <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-2 min-h-0">
+          <div ref={scrollRef} className="cn-scroll flex-1 overflow-y-auto p-3 space-y-2 min-h-0">
             {filteredChat.length === 0 && (
-              <p className="text-center text-xs text-slate-600 italic py-6">
+              <p className="text-center text-xs italic py-6" style={{ color: C.inkMute }}>
                 مفيش رسايل لسه
               </p>
             )}
             {filteredChat.map((m) => {
               const isMe = m.playerId === me?.id || (m.isAdmin && isAdmin);
-              const teamColor = m.team === 'red' ? C.red : m.team === 'blue' ? C.blue : C.textMuted;
+              const teamColor = m.team === 'red' ? C.red : m.team === 'blue' ? C.blue : C.ink;
 
               return (
                 <motion.div
                   key={m.id}
-                  initial={{ opacity: 0, y: 8 }}
+                  initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
                 >
                   <div className="flex items-center gap-1 mb-0.5">
-                    <span
-                      className="text-[10px] font-bold"
-                      style={{ color: m.isAdmin ? C.amber : teamColor }}
-                    >
+                    <span className="text-[10px] font-extrabold" style={{ color: m.isAdmin ? C.goldDeep : teamColor }}>
                       {m.playerName}
                     </span>
                     {m.isCaptain && <span className="text-[10px]">👑</span>}
@@ -525,11 +374,9 @@ const ChatPanel = ({ chat, onSend, me, players, isMobileOpen, onClose }) => {
                   <div
                     className="rounded-2xl px-3 py-1.5 max-w-full text-sm break-words"
                     style={{
-                      background: isMe
-                        ? `${teamColor}30`
-                        : 'rgba(255,255,255,0.05)',
-                      border: `1px solid ${isMe ? teamColor + '60' : 'rgba(255,255,255,0.08)'}`,
-                      color: C.text,
+                      background: isMe ? teamColor : C.paper2,
+                      color: isMe ? '#fff' : C.ink,
+                      border: `1.5px solid ${isMe ? teamColor : C.line}`,
                     }}
                   >
                     {m.text}
@@ -539,8 +386,7 @@ const ChatPanel = ({ chat, onSend, me, players, isMobileOpen, onClose }) => {
             })}
           </div>
 
-          {/* Input */}
-          <div className="p-2 border-t" style={{ borderColor: C.border }}>
+          <div className="p-2" style={{ borderTop: `2px solid ${C.line}` }}>
             <div className="flex gap-2">
               <input
                 ref={inputRef}
@@ -550,17 +396,17 @@ const ChatPanel = ({ chat, onSend, me, players, isMobileOpen, onClose }) => {
                 onKeyDown={handleKey}
                 placeholder="اكتب رسالة..."
                 maxLength={200}
-                className="flex-1 bg-white/[0.05] border border-white/10 rounded-xl px-3 py-2 text-sm outline-none focus:border-cyan-400/60 transition placeholder:text-slate-600"
+                className="flex-1 rounded-xl px-3 py-2 text-sm outline-none transition"
+                style={{ background: '#fff', border: `2px solid ${C.line}`, color: C.ink }}
+                onFocus={(e) => (e.target.style.borderColor = C.ink)}
+                onBlur={(e) => (e.target.style.borderColor = C.line)}
               />
               <motion.button
                 onClick={handleSend}
                 disabled={!text.trim()}
                 whileTap={{ scale: 0.94 }}
-                className="px-4 rounded-xl font-bold transition disabled:opacity-40"
-                style={{
-                  background: `linear-gradient(135deg, #22d3ee, #a855f7)`,
-                  color: '#0a0a1a',
-                }}
+                className="px-4 rounded-xl font-extrabold transition disabled:opacity-40"
+                style={{ background: C.ink, color: '#fff' }}
               >
                 ↑
               </motion.button>
@@ -572,10 +418,63 @@ const ChatPanel = ({ chat, onSend, me, players, isMobileOpen, onClose }) => {
   );
 };
 
-
 // =====================================================
 // 📖 Rules Modal
 // =====================================================
+const RuleSection = ({ title, color = C.ink, children }) => (
+  <div>
+    <h3 className="font-black text-lg mb-2" style={{ color }}>
+      {title}
+    </h3>
+    {children}
+  </div>
+);
+
+const Note = ({ children, tone = 'gold' }) => {
+  const t = {
+    gold: { bg: '#FFF7CC', bd: C.gold },
+    red: { bg: C.redTint, bd: C.red },
+    green: { bg: '#E2F6EC', bd: '#1E9E6A' },
+    plain: { bg: C.paper2, bd: C.line },
+  }[tone];
+  return (
+    <div className="p-3 rounded-lg" style={{ background: t.bg, border: `1.5px solid ${t.bd}` }}>
+      {children}
+    </div>
+  );
+};
+
+const HintExample = ({ icon, word, wrong, right }) => (
+  <div className="mb-3 p-4 rounded-xl" style={{ background: C.paper2, border: `1.5px solid ${C.line}` }}>
+    <div className="flex items-center gap-2 mb-3">
+      <span className="text-xl">{icon}</span>
+      <p className="font-black">
+        مثال: الكلمة السرية هي "<span className="px-1 rounded" style={{ background: C.gold }}>{word}</span>"
+      </p>
+    </div>
+    <div className="space-y-2 pr-2">
+      <p className="text-[11px] font-extrabold mb-1" style={{ color: C.redDeep }}>❌ تلميحات غلط:</p>
+      <div className="space-y-1.5">
+        {wrong.map((t, i) => (
+          <div key={i} className="flex items-start gap-2 text-xs">
+            <span className="shrink-0" style={{ color: C.red }}>✗</span>
+            <span style={{ color: C.inkDim }}>{t}</span>
+          </div>
+        ))}
+      </div>
+      <p className="text-[11px] font-extrabold mb-1 mt-3" style={{ color: '#12805A' }}>✅ تلميحات صح:</p>
+      <div className="space-y-1.5">
+        {right.map((t, i) => (
+          <div key={i} className="flex items-start gap-2 text-xs">
+            <span className="shrink-0" style={{ color: '#12805A' }}>✓</span>
+            <span>{t}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+);
+
 const RulesModal = ({ open, onClose }) => {
   return (
     <AnimatePresence>
@@ -584,142 +483,92 @@ const RulesModal = ({ open, onClose }) => {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[70] bg-black/85 backdrop-blur-md flex items-start justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-[70] bg-[#080F1B]/70 flex items-start justify-center p-4 overflow-y-auto"
           onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
         >
           <motion.div
-            initial={{ y: -40, opacity: 0, scale: 0.95 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: -40, opacity: 0, scale: 0.95 }}
-            transition={{ type: 'spring', stiffness: 200, damping: 22 }}
+            initial={{ y: -30, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: -30, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 220, damping: 24 }}
             className="my-8 w-full max-w-2xl"
           >
-            <GlassCard glow={C.amber} className="p-0">
-              {/* Header */}
-              <div
-                className="px-6 py-4 border-b flex items-center justify-between"
-                style={{ borderColor: C.border, background: `linear-gradient(90deg, ${C.amber}10, transparent)` }}
-              >
+            <GlassCard className="overflow-hidden">
+              <div className="px-6 py-4 flex items-center justify-between" style={{ background: C.ink, color: '#fff' }}>
                 <div className="flex items-center gap-3">
-                  <div
-                    className="w-10 h-10 rounded-lg flex items-center justify-center"
-                    style={{ background: `${C.amber}20`, border: `1px solid ${C.amber}50` }}
-                  >
+                  <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ background: C.gold }}>
                     <span className="text-xl">📖</span>
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase tracking-[0.3em]" style={{ color: C.amber }}>
-                      HOW TO PLAY
-                    </p>
-                    <h2 className="text-xl font-black text-white">قواعد كلمة السر</h2>
+                    <p className="text-[10px] opacity-70">HOW TO PLAY</p>
+                    <h2 className="text-xl font-black">قواعد كلمة السر</h2>
                   </div>
                 </div>
-                <button
-                  onClick={onClose}
-                  className="text-slate-400 hover:text-white text-2xl leading-none"
-                >
-                  ×
-                </button>
+                <button onClick={onClose} className="text-2xl leading-none opacity-80 hover:opacity-100">×</button>
               </div>
 
-              <div className="p-5 max-h-[75vh] overflow-y-auto space-y-5 text-sm leading-relaxed">
-
-                {/* Concept */}
-                <div>
-                  <h3 className="font-black text-lg mb-2 flex items-center gap-2" style={{ color: C.amber }}>
-                    🎯 الفكرة
-                  </h3>
-                  <p className="text-slate-300">
-                    فيه لوحة فيها <strong className="text-white">25 كلمة</strong>.
+              <div className="cn-scroll p-5 max-h-[75vh] overflow-y-auto space-y-5 text-sm leading-relaxed">
+                <RuleSection title="🎯 الفكرة">
+                  <p style={{ color: C.inkDim }}>
+                    فيه لوحة فيها <strong style={{ color: C.ink }}>25 كلمة</strong>.
                     كل كلمة ليها لون سري (أحمر، أزرق، محايد، أو أسود) — بس الكابتن بس اللي شايف الألوان.
                     الكابتن بيدي تلميح، وفريقه لازم يخمن الكلمات بلونهم.
                   </p>
-                </div>
+                </RuleSection>
 
-                {/* Board colors */}
-                <div>
-                  <h3 className="font-black text-lg mb-2 flex items-center gap-2" style={{ color: C.amber }}>
-                    🎨 ألوان اللوحة
-                  </h3>
+                <RuleSection title="🎨 ألوان اللوحة">
                   <div className="space-y-2">
                     {[
-                      { color: C.red, label: '🔴 أحمر (9 كلمات)', desc: 'فريق أحمر — لو فريقك الأحمر خدهم كلهم، يكسب.' },
-                      { color: C.blue, label: '🔵 أزرق (8 كلمات)', desc: 'فريق أزرق — لو فريقك الأزرق خدهم كلهم، يكسب.' },
-                      { color: C.neutral, label: '⚪ محايد (7 كلمات)', desc: 'مش بتاع حد — لو خمنته، دورك يروح للفريق التاني.' },
-                      { color: C.red, label: '💀 أسود (1 كلمة)', desc: 'القاتل! لو أي فريق خمنه، الفريق التاني يكسب فورًا.' },
+                      { color: C.red, icon: '🔴', label: 'أحمر (9 كلمات)', desc: 'فريق أحمر — لو فريقك الأحمر خدهم كلهم، يكسب.' },
+                      { color: C.blue, icon: '🔵', label: 'أزرق (8 كلمات)', desc: 'فريق أزرق — لو فريقك الأزرق خدهم كلهم، يكسب.' },
+                      { color: C.sandDeep, icon: '⚪', label: 'محايد (7 كلمات)', desc: 'مش بتاع حد — لو خمنته، دورك يروح للفريق التاني.' },
+                      { color: C.ink, icon: '💀', label: 'أسود (1 كلمة)', desc: 'القاتل! لو أي فريق خمنه، الفريق التاني يكسب فورًا.' },
                     ].map((item, i) => (
                       <div
                         key={i}
                         className="flex items-start gap-3 p-3 rounded-lg"
-                        style={{
-                          background: `${item.color}10`,
-                          border: `1px solid ${item.color}30`,
-                        }}
+                        style={{ background: C.paper2, borderRight: `5px solid ${item.color}` }}
                       >
-                        <span className="text-lg shrink-0">{item.label.split(' ')[0]}</span>
+                        <span className="text-lg shrink-0">{item.icon}</span>
                         <div>
-                          <p className="font-bold text-white">{item.label.substring(item.label.indexOf(' ') + 1)}</p>
-                          <p className="text-xs text-slate-400 mt-0.5">{item.desc}</p>
+                          <p className="font-extrabold">{item.label}</p>
+                          <p className="text-xs mt-0.5" style={{ color: C.inkDim }}>{item.desc}</p>
                         </div>
                       </div>
                     ))}
                   </div>
-                </div>
+                </RuleSection>
 
-                {/* Roles */}
-                <div>
-                  <h3 className="font-black text-lg mb-2 flex items-center gap-2" style={{ color: C.amber }}>
-                    👥 الأدوار
-                  </h3>
+                <RuleSection title="👥 الأدوار">
                   <div className="space-y-2">
-                    <div className="p-3 rounded-lg" style={{ background: `${C.amber}10`, border: `1px solid ${C.amber}40` }}>
-                      <p className="font-bold text-amber-300 mb-1">👑 الكابتن</p>
-                      <p className="text-slate-300 text-xs">
+                    <Note>
+                      <p className="font-extrabold mb-1">👑 الكابتن</p>
+                      <p className="text-xs" style={{ color: C.inkDim }}>
                         بيشوف ألوان الكلمات. بيدي تلميح بكلمة واحدة + رقم. مش بيخمن بنفسه.
                       </p>
-                    </div>
-                    <div className="p-3 rounded-lg" style={{ background: `rgba(255,255,255,0.03)`, border: `1px solid ${C.border}` }}>
-                      <p className="font-bold text-white mb-1">🕵️ أفراد الفريق</p>
-                      <p className="text-slate-300 text-xs">
+                    </Note>
+                    <Note tone="plain">
+                      <p className="font-extrabold mb-1">🕵️ أفراد الفريق</p>
+                      <p className="text-xs" style={{ color: C.inkDim }}>
                         مبيشوفوش ألوان. بيخمنوا الكلمات بناءً على تلميح الكابتن. وبعد ما يخلصوا، بيدوسوا "إنهاء الدور".
                       </p>
-                    </div>
+                    </Note>
                   </div>
-                </div>
+                </RuleSection>
 
-                {/* How to play */}
-                <div>
-                  <h3 className="font-black text-lg mb-2 flex items-center gap-2" style={{ color: C.amber }}>
-                    🎮 طريقة اللعب
-                  </h3>
-                  <ol className="space-y-2 list-decimal list-inside marker:text-amber-400">
-                    <li className="text-slate-300">
-                      الكابتن بيكتب <strong className="text-white">كلمة واحدة</strong> + <strong className="text-white">رقم</strong> (عدد الكلمات اللي بتوصفهم)
-                    </li>
-                    <li className="text-slate-300">
-                      <span className="text-amber-300">مثال:</span> الكابتن عنده "شمس، نور، قمر" — يقول "<strong>إضاءة — 3</strong>"
-                    </li>
-                    <li className="text-slate-300">
-                      فريقه يتناقشوا <strong className="text-white">في الشات</strong> وبعدين يضغطوا على الكلمة اللي عايزين يخمنوها
-                    </li>
-                    <li className="text-slate-300">
-                      لو صح ✅ → الفريق يكمل
-                    </li>
-                    <li className="text-slate-300">
-                      لو غلط ❌ (محايد أو لون الخصم) → الدور يروح للفريق التاني
-                    </li>
-                    <li className="text-slate-300">
-                      لما يخلصوا تخميناتهم، <strong className="text-white">أي لاعب في الفريق</strong> يدوس "إنهاء الدور"
-                    </li>
+                <RuleSection title="🎮 طريقة اللعب">
+                  <ol className="space-y-2 list-decimal list-inside" style={{ color: C.inkDim }}>
+                    <li>الكابتن بيكتب <strong style={{ color: C.ink }}>كلمة واحدة</strong> + <strong style={{ color: C.ink }}>رقم</strong> (عدد الكلمات اللي بتوصفهم)</li>
+                    <li><strong style={{ color: C.goldDeep }}>مثال:</strong> الكابتن عنده "شمس، نور، قمر" — يقول "<strong style={{ color: C.ink }}>إضاءة — 3</strong>"</li>
+                    <li>فريقه يتناقشوا <strong style={{ color: C.ink }}>في الشات</strong> وبعدين يضغطوا على الكلمة اللي عايزين يخمنوها</li>
+                    <li>لو صح ✅ → الفريق يكمل</li>
+                    <li>لو غلط ❌ (محايد أو لون الخصم) → الدور يروح للفريق التاني</li>
+                    <li>لما يخلصوا تخميناتهم، <strong style={{ color: C.ink }}>أي لاعب في الفريق</strong> يدوس "إنهاء الدور"</li>
                   </ol>
-                </div>
+                </RuleSection>
 
-                {/* Hint rules */}
-                <div>
-                  <h3 className="font-black text-lg mb-2 flex items-center gap-2" style={{ color: C.red }}>
-                    ⚠️ ممنوع في التلميح
-                  </h3>
-                  <ul className="space-y-1 text-slate-300">
+                <RuleSection title="⚠️ ممنوع في التلميح" color={C.redDeep}>
+                  <ul className="space-y-1" style={{ color: C.inkDim }}>
                     <li>❌ إنك تستخدم كلمة موجودة على اللوحة</li>
                     <li>❌ إنك تقول رقم مكان الكلمة</li>
                     <li>❌ إنك تشاور أو تستخدم إشارات</li>
@@ -727,210 +576,111 @@ const RulesModal = ({ open, onClose }) => {
                     <li>❌ إنك تستخدم جزء من الكلمة نفسها</li>
                     <li>❌ إنك تقول "زي" أو "يشبه" الكلمة</li>
                   </ul>
-                </div>
+                </RuleSection>
 
-                {/* Examples — Section 1 */}
-                <div>
-                  <h3 className="font-black text-lg mb-2 flex items-center gap-2" style={{ color: C.amber }}>
-                    💡 إزاي تعطي تلميح صح — أمثلة
-                  </h3>
-                  
-                  <div className="mb-3 p-3 rounded-lg" style={{ background: `${C.amber}10`, border: `1px solid ${C.amber}40` }}>
-                    <p className="text-slate-300 text-xs leading-relaxed">
-                      <strong className="text-amber-300">القاعدة الذهبية:</strong> التلميح لازم يكون <strong className="text-white">كلمة واحدة</strong> + <strong className="text-white">رقم</strong>.
-                      الكلمة تشير <strong className="text-white">للمعنى العام</strong>، مش للكلمة نفسها.
+                <RuleSection title="💡 إزاي تعطي تلميح صح — أمثلة">
+                  <div className="mb-3">
+                    <Note>
+                      <p className="text-xs leading-relaxed">
+                        <strong>القاعدة الذهبية:</strong> التلميح لازم يكون <strong>كلمة واحدة</strong> + <strong>رقم</strong>.
+                        الكلمة تشير <strong>للمعنى العام</strong>، مش للكلمة نفسها.
+                      </p>
+                    </Note>
+                  </div>
+
+                  <HintExample
+                    icon="🎯"
+                    word="ميدان"
+                    wrong={[
+                      '"شارع" — مرادف قريب جدًا (بيخليها سهلة)',
+                      '"تقاطع طرق" — جملة مش كلمة',
+                      '"التحرير" — اسم ميدان (يعتبر كشف)',
+                      '"مكان واقفين فيه" — وصف مباشر',
+                      '"ميد" — جزء من الكلمة',
+                    ]}
+                    right={[
+                      '"وسع — 2" — يشير لمعنى الاتساع (ومعاه كلمة تانية على اللوحة)',
+                      '"تجمعات — 3" — يشير لأن الناس بتتجمع فيه',
+                      '"وسط البلد — 2" — يشير للموقع النسبي',
+                      '"دائري — 2" — يشير للشكل',
+                    ]}
+                  />
+                  <HintExample
+                    icon="🏨"
+                    word="فندق"
+                    wrong={[
+                      '"بيت ضيافة" — مرادف مباشر',
+                      '"مكان ننام فيه" — وصف مباشر (جملة)',
+                      '"نوم" — كلمة قريبة جدًا للمعنى',
+                      '"سرير" — وصف مباشر',
+                      '"5 نجوم" — جملة مش كلمة',
+                    ]}
+                    right={[
+                      '"مسافرين — 2" — يشير للمعنى العام (مع كلمة تانية)',
+                      '"إقامة — 1" — مصطلح قريب بس مش مرادف',
+                      '"خدمة — 2" — يشير للخدمة في المكان',
+                      '"طوابق — 1" — يشير لمبنى كبير',
+                    ]}
+                  />
+                  <HintExample
+                    icon="🌙"
+                    word="قمر"
+                    wrong={[
+                      '"بينور في السما" — جملة كاملة',
+                      '"ليلي" — وصف مباشر',
+                      '"أبيض" — وصف مباشر',
+                      '"شمس" — موجودة على اللوحة',
+                      '"قمرة" — جزء من الكلمة',
+                    ]}
+                    right={[
+                      '"إضاءة — 3" — يشير للإضاءة (مع شمس ونور)',
+                      '"أجرام — 1" — مصطلح فلكي يشير للكواكب',
+                      '"شِعري — 2" — يشير للكلمة في الأشعار والأغاني',
+                      '"دائري — 2" — يشير للشكل',
+                    ]}
+                  />
+
+                  <Note>
+                    <p className="text-xs leading-relaxed mb-2">
+                      <strong>💡 خلاصة:</strong> التلميح الحلو بيعتمد على:
                     </p>
-                  </div>
-
-                  {/* Example 1: ميدان */}
-                  <div className="mb-3 p-4 rounded-xl" style={{ background: 'rgba(255,255,255,0.03)', border: `1px solid ${C.border}` }}>
-                    <div className="flex items-center gap-2 mb-3">
-                      <span className="text-xl">🎯</span>
-                      <p className="font-black text-white">مثال 1: الكلمة السرية هي "<span className="text-amber-400">ميدان</span>"</p>
-                    </div>
-                    
-                    <div className="space-y-2 pr-2">
-                      <p className="text-[11px] font-bold text-red-400 mb-1">❌ تلميحات غلط:</p>
-                      <div className="space-y-1.5">
-                        {[
-                          '"شارع" — مرادف قريب جدًا (بيخليها سهلة)',
-                          '"تقاطع طرق" — جملة مش كلمة',
-                          '"التحرير" — اسم ميدان (يعتبر كشف)',
-                          '"مكان واقفين فيه" — وصف مباشر',
-                          '"ميد" — جزء من الكلمة',
-                        ].map((t, i) => (
-                          <div key={i} className="flex items-start gap-2 text-xs">
-                            <span className="text-red-400 shrink-0">✗</span>
-                            <span className="text-slate-400">{t}</span>
-                          </div>
-                        ))}
-                      </div>
-
-                      <p className="text-[11px] font-bold text-emerald-400 mb-1 mt-3">✅ تلميحات صح:</p>
-                      <div className="space-y-1.5">
-                        {[
-                          '"وسع — 2" — يشير لمعنى الاتساع (ومعاه كلمة تانية على اللوحة)',
-                          '"تجمعات — 3" — يشير لأن الناس بتتجمع فيه',
-                          '"وسط البلد — 2" — يشير للموقع النسبي',
-                          '"دائري — 2" — يشير للشكل',
-                        ].map((t, i) => (
-                          <div key={i} className="flex items-start gap-2 text-xs">
-                            <span className="text-emerald-400 shrink-0">✓</span>
-                            <span className="text-slate-300">{t}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Example 2: فندق */}
-                  <div className="mb-3 p-4 rounded-xl" style={{ background: 'rgba(255,255,255,0.03)', border: `1px solid ${C.border}` }}>
-                    <div className="flex items-center gap-2 mb-3">
-                      <span className="text-xl">🏨</span>
-                      <p className="font-black text-white">مثال 2: الكلمة السرية هي "<span className="text-amber-400">فندق</span>"</p>
-                    </div>
-                    
-                    <div className="space-y-2 pr-2">
-                      <p className="text-[11px] font-bold text-red-400 mb-1">❌ تلميحات غلط:</p>
-                      <div className="space-y-1.5">
-                        {[
-                          '"بيت ضيافة" — مرادف مباشر',
-                          '"مكان ننام فيه" — وصف مباشر (جملة)',
-                          '"نوم" — كلمة قريبة جدًا للمعنى',
-                          '"سرير" — وصف مباشر',
-                          '"5 نجوم" — جملة مش كلمة',
-                        ].map((t, i) => (
-                          <div key={i} className="flex items-start gap-2 text-xs">
-                            <span className="text-red-400 shrink-0">✗</span>
-                            <span className="text-slate-400">{t}</span>
-                          </div>
-                        ))}
-                      </div>
-
-                      <p className="text-[11px] font-bold text-emerald-400 mb-1 mt-3">✅ تلميحات صح:</p>
-                      <div className="space-y-1.5">
-                        {[
-                          '"مسافرين — 2" — يشير للمعنى العام (مع كلمة تانية)',
-                          '"إقامة — 1" — مصطلح قريب بس مش مرادف',
-                          '"خدمة — 2" — يشير للخدمة في المكان',
-                          '"طوابق — 1" — يشير لمبنى كبير',
-                        ].map((t, i) => (
-                          <div key={i} className="flex items-start gap-2 text-xs">
-                            <span className="text-emerald-400 shrink-0">✓</span>
-                            <span className="text-slate-300">{t}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Example 3: قمر */}
-                  <div className="mb-3 p-4 rounded-xl" style={{ background: 'rgba(255,255,255,0.03)', border: `1px solid ${C.border}` }}>
-                    <div className="flex items-center gap-2 mb-3">
-                      <span className="text-xl">🌙</span>
-                      <p className="font-black text-white">مثال 3: الكلمة السرية هي "<span className="text-amber-400">قمر</span>"</p>
-                    </div>
-                    
-                    <div className="space-y-2 pr-2">
-                      <p className="text-[11px] font-bold text-red-400 mb-1">❌ تلميحات غلط:</p>
-                      <div className="space-y-1.5">
-                        {[
-                          '"بينور في السما" — جملة كاملة',
-                          '"ليلي" — وصف مباشر',
-                          '"أبيض" — وصف مباشر',
-                          '"شمس" — موجودة على اللوحة',
-                          '"قمرة" — جزء من الكلمة',
-                        ].map((t, i) => (
-                          <div key={i} className="flex items-start gap-2 text-xs">
-                            <span className="text-red-400 shrink-0">✗</span>
-                            <span className="text-slate-400">{t}</span>
-                          </div>
-                        ))}
-                      </div>
-
-                      <p className="text-[11px] font-bold text-emerald-400 mb-1 mt-3">✅ تلميحات صح:</p>
-                      <div className="space-y-1.5">
-                        {[
-                          '"إضاءة — 3" — يشير للإضاءة (مع شمس ونور)',
-                          '"أجرام — 1" — مصطلح فلكي يشير للكواكب',
-                          '"شِعري — 2" — يشير للكلمة في الأشعار والأغاني',
-                          '"دائري — 2" — يشير للشكل',
-                        ].map((t, i) => (
-                          <div key={i} className="flex items-start gap-2 text-xs">
-                            <span className="text-emerald-400 shrink-0">✓</span>
-                            <span className="text-slate-300">{t}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Quick summary */}
-                  <div className="p-3 rounded-lg" style={{ background: `${C.amber}10`, border: `1px solid ${C.amber}40` }}>
-                    <p className="text-xs text-slate-300 leading-relaxed mb-2">
-                      <strong className="text-amber-300">💡 خلاصة:</strong> التلميح الحلو بيعتمد على:
-                    </p>
-                    <ul className="space-y-1 text-xs text-slate-300 pr-3">
-                      <li>1️⃣ <strong className="text-white">المعنى العام</strong> (مش المعنى المباشر)</li>
-                      <li>2️⃣ <strong className="text-white">كلمات مرتبطة</strong> موجودة على اللوحة كمان</li>
-                      <li>3️⃣ <strong className="text-white">مصطلحات</strong> أو <strong className="text-white">صفات عامة</strong> (لون، شكل، حجم)</li>
-                      <li>4️⃣ <strong className="text-white">كلمات من مجالات بعيدة</strong> (شِعر، تاريخ، رياضة)</li>
+                    <ul className="space-y-1 text-xs pr-3">
+                      <li>1️⃣ <strong>المعنى العام</strong> (مش المعنى المباشر)</li>
+                      <li>2️⃣ <strong>كلمات مرتبطة</strong> موجودة على اللوحة كمان</li>
+                      <li>3️⃣ <strong>مصطلحات</strong> أو <strong>صفات عامة</strong> (لون، شكل، حجم)</li>
+                      <li>4️⃣ <strong>كلمات من مجالات بعيدة</strong> (شِعر، تاريخ، رياضة)</li>
                     </ul>
-                  </div>
-                </div>
+                  </Note>
+                </RuleSection>
 
-                {/* Winning */}
-                <div>
-                  <h3 className="font-black text-lg mb-2 flex items-center gap-2" style={{ color: '#10b981' }}>
-                    🏆 الفوز
-                  </h3>
+                <RuleSection title="🏆 الفوز" color="#12805A">
                   <div className="space-y-2">
-                    <div className="p-3 rounded-lg" style={{ background: `#10b98115`, border: `1px solid #10b98140` }}>
-                      <p className="font-bold text-emerald-300 mb-1">✅ فوز عادي</p>
-                      <p className="text-slate-300 text-xs">
+                    <Note tone="green">
+                      <p className="font-extrabold mb-1">✅ فوز عادي</p>
+                      <p className="text-xs" style={{ color: C.inkDim }}>
                         أول فريق يخلص كل كلماته (9 حمر أو 8 زرق) يكسب.
                       </p>
-                    </div>
-                    <div className="p-3 rounded-lg" style={{ background: `${C.red}15`, border: `1px solid ${C.red}40` }}>
-                      <p className="font-bold text-red-300 mb-1">💀 فوز بالقاتل</p>
-                      <p className="text-slate-300 text-xs">
+                    </Note>
+                    <Note tone="red">
+                      <p className="font-extrabold mb-1">💀 فوز بالقاتل</p>
+                      <p className="text-xs" style={{ color: C.inkDim }}>
                         لو فريق خمن الكلمة السودا، الفريق التاني يكسب فورًا.
                       </p>
-                    </div>
+                    </Note>
                   </div>
-                </div>
+                </RuleSection>
 
-                {/* Chat */}
-                <div>
-                  <h3 className="font-black text-lg mb-2 flex items-center gap-2" style={{ color: C.amber }}>
-                    💬 الشات
-                  </h3>
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-slate-300 text-xs">
-                      <span>📢</span>
-                      <span><strong className="text-white">عام</strong> — الكل يشوفه</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-slate-300 text-xs">
-                      <span>🔴</span>
-                      <span><strong className="text-white">فريق أحمر</strong> — الأحمر بس (الفريق التاني مش بيشوف)</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-slate-300 text-xs">
-                      <span>🔵</span>
-                      <span><strong className="text-white">فريق أزرق</strong> — الأزرق بس (الفريق التاني مش بيشوف)</span>
-                    </div>
+                <RuleSection title="💬 الشات">
+                  <div className="space-y-2 text-xs" style={{ color: C.inkDim }}>
+                    <div className="flex items-center gap-2"><span>📢</span><span><strong style={{ color: C.ink }}>عام</strong> — الكل يشوفه</span></div>
+                    <div className="flex items-center gap-2"><span>🔴</span><span><strong style={{ color: C.ink }}>فريق أحمر</strong> — الأحمر بس (الفريق التاني مش بيشوف)</span></div>
+                    <div className="flex items-center gap-2"><span>🔵</span><span><strong style={{ color: C.ink }}>فريق أزرق</strong> — الأزرق بس (الفريق التاني مش بيشوف)</span></div>
                   </div>
-                </div>
-
+                </RuleSection>
               </div>
 
-              {/* Footer */}
-              <div
-                className="px-6 py-4 border-t flex justify-center"
-                style={{ borderColor: C.border, background: C.bg1 }}
-              >
-                <GlassButton variant="amber" onClick={onClose}>
-                  ✅ فهمت، يلا نبدأ
-                </GlassButton>
+              <div className="px-6 py-4 flex justify-center" style={{ borderTop: `2px solid ${C.line}`, background: C.paper2 }}>
+                <GlassButton variant="amber" onClick={onClose}>✅ فهمت، يلا نبدأ</GlassButton>
               </div>
             </GlassCard>
           </motion.div>
@@ -951,8 +701,7 @@ export default function Codenames({
   const [hintWord, setHintWord] = useState('');
   const [hintNumber, setHintNumber] = useState(2);
   const [chatOpenMobile, setChatOpenMobile] = useState(false);
-  const [rulesOpen, setRulesOpen] = useState(false);  
-
+  const [rulesOpen, setRulesOpen] = useState(false);
 
   const { play: playSound, stopAll: stopAllSounds } = useSoundEffects();
   const prevPhaseRef = useRef(null);
@@ -1000,7 +749,6 @@ export default function Codenames({
       const curRevealed = state.board.filter((c) => c.revealed).length;
       const prevRevealed = prevBoard.filter((c) => c.revealed).length;
       if (curRevealed > prevRevealed) {
-        // Find newly revealed cell
         const newIdx = state.board.findIndex((c, i) => c.revealed && !prevBoard[i]?.revealed);
         if (newIdx !== -1) {
           const cell = state.board[newIdx];
@@ -1028,16 +776,17 @@ export default function Codenames({
 
   if (!state) {
     return (
-      <div dir="rtl" className="relative min-h-screen bg-[#050510] text-white flex items-center justify-center">
+      <div dir="rtl" className="cn-root relative min-h-screen flex items-center justify-center" style={{ color: C.ink }}>
+        <FontStyle />
         <BackgroundFX />
-        <div className="text-center">
+        <div className="relative text-center">
           <motion.div
-            className="w-16 h-16 rounded-full mx-auto mb-4"
-            style={{ border: '3px solid transparent', borderTopColor: '#dc2626', borderRightColor: '#2563eb' }}
+            className="w-14 h-14 rounded-full mx-auto mb-4"
+            style={{ border: '5px solid transparent', borderTopColor: C.red, borderRightColor: C.blue }}
             animate={{ rotate: 360 }}
             transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
           />
-          <p className="text-slate-400 tracking-wider">جاري التحميل...</p>
+          <p className="font-bold" style={{ color: C.inkDim }}>جاري التحميل...</p>
         </div>
       </div>
     );
@@ -1051,19 +800,19 @@ export default function Codenames({
   // HUD
   // ============================================================
   const renderHUD = () => (
-    <div className="relative z-30 max-w-7xl mx-auto px-3 sm:px-4 pt-3">
+    <div className="relative z-30 max-w-7xl mx-auto px-3 sm:px-4 pt-4">
       <GlassCard className="px-3 sm:px-4 py-2.5">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2">
-            <button onClick={onExit} className="text-slate-400 hover:text-white text-xs flex items-center gap-1">
+            <button onClick={onExit} className="text-xs font-bold flex items-center gap-1" style={{ color: C.inkDim }}>
               <span>←</span><span>خروج</span>
             </button>
             {isAdmin && (
               <motion.button
                 onClick={() => { if (window.confirm('ترجع للشاشة الرئيسية؟')) onExit(); }}
-                whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-                className="rounded-lg px-2.5 py-1 text-[11px] font-bold flex items-center gap-1"
-                style={{ background: `${C.amber}15`, border: `1px solid ${C.amber}40`, color: C.amber }}
+                whileTap={{ scale: 0.95 }}
+                className="rounded-lg px-2.5 py-1 text-[11px] font-extrabold flex items-center gap-1"
+                style={{ background: C.gold, color: C.ink }}
               >
                 <span>🏠</span><span className="hidden sm:inline">الرئيسية</span>
               </motion.button>
@@ -1072,54 +821,42 @@ export default function Codenames({
 
           {/* Score */}
           {phase === 'playing' && (
-            <div className="flex items-center gap-3 sm:gap-4">
-              <div
-                className={`text-center px-3 py-1 rounded-lg transition ${state.currentTeam === 'red' ? 'ring-2 ring-red-500' : ''}`}
-                style={{ background: `${C.red}15` }}
-              >
-                <p className="text-[8px] uppercase tracking-widest" style={{ color: C.red }}>أحمر</p>
-                <p className="text-lg font-black tabular-nums" style={{ color: C.red }}>
-                  {state.teams.red.wordsLeft}
-                </p>
-              </div>
-              <span className="text-slate-600">—</span>
-              <div
-                className={`text-center px-3 py-1 rounded-lg transition ${state.currentTeam === 'blue' ? 'ring-2 ring-blue-500' : ''}`}
-                style={{ background: `${C.blue}15` }}
-              >
-                <p className="text-[8px] uppercase tracking-widest" style={{ color: C.blue }}>أزرق</p>
-                <p className="text-lg font-black tabular-nums" style={{ color: C.blue }}>
-                  {state.teams.blue.wordsLeft}
-                </p>
-              </div>
+            <div className="flex items-center gap-2 sm:gap-3">
+              {['red', 'blue'].map((k, i) => (
+                <React.Fragment key={k}>
+                  {i === 1 && <span style={{ color: C.lineDeep }}>—</span>}
+                  <div
+                    className="text-center px-4 py-1 rounded-lg transition"
+                    style={{
+                      background: TEAM_COLOR[k],
+                      color: '#fff',
+                      boxShadow: state.currentTeam === k ? `0 0 0 3px ${C.paper}, 0 0 0 5px ${TEAM_COLOR[k]}` : 'none',
+                      opacity: state.currentTeam === k ? 1 : 0.55,
+                    }}
+                  >
+                    <p className="text-[9px] font-bold">{k === 'red' ? 'أحمر' : 'أزرق'}</p>
+                    <p className="text-xl font-black tabular-nums leading-none">{state.teams[k].wordsLeft}</p>
+                  </div>
+                </React.Fragment>
+              ))}
             </div>
           )}
 
           <div className="flex items-center gap-2">
             {me.team && (
               <div
-                className="text-[10px] font-bold px-2 py-1 rounded-lg"
-                style={{
-                  background: `${me.team === 'red' ? C.red : C.blue}20`,
-                  color: me.team === 'red' ? C.red : C.blue,
-                  border: `1px solid ${me.team === 'red' ? C.red : C.blue}50`,
-                }}
+                className="text-[10px] font-extrabold px-2 py-1 rounded-lg"
+                style={{ background: TEAM_COLOR[me.team] + '1F', color: TEAM_COLOR[me.team], border: `1.5px solid ${TEAM_COLOR[me.team]}` }}
               >
                 {me.team === 'red' ? '🔴' : '🔵'} {TEAM_LABEL[me.team]}
                 {me.isCaptain && ' 👑'}
               </div>
             )}
-            {/* ✅ زرار القواعد */}
             <motion.button
               onClick={() => setRulesOpen(true)}
-              whileHover={{ scale: 1.08 }}
               whileTap={{ scale: 0.92 }}
-              className="rounded-lg px-2.5 py-1 text-[11px] font-bold flex items-center gap-1"
-              style={{
-                background: `${C.amber}15`,
-                border: `1px solid ${C.amber}40`,
-                color: C.amber,
-              }}
+              className="rounded-lg px-2.5 py-1 text-[11px] font-extrabold flex items-center gap-1"
+              style={{ background: '#fff', border: `2px solid ${C.ink}`, color: C.ink }}
               title="قواعد اللعب"
             >
               <span>📖</span>
@@ -1127,13 +864,13 @@ export default function Codenames({
             </motion.button>
             <button
               onClick={() => setChatOpenMobile(true)}
-              className="lg:hidden text-slate-400 hover:text-white p-1.5 rounded-lg bg-white/5"
+              className="lg:hidden p-1.5 rounded-lg"
+              style={{ background: C.paper2 }}
             >
               💬
             </button>
-            <div className="text-xs text-slate-500 font-mono hidden sm:block">{roomCode}</div>
+            <div className="text-xs font-mono hidden sm:block" style={{ color: C.inkMute }}>{roomCode}</div>
           </div>
-
         </div>
       </GlassCard>
     </div>
@@ -1155,137 +892,119 @@ export default function Codenames({
 
     const renderTeamCard = (teamKey) => {
       const team = teamKey === 'red' ? redTeam : blueTeam;
-      const color = teamKey === 'red' ? C.red : C.blue;
+      const color = TEAM_COLOR[teamKey];
+      const tint = teamKey === 'red' ? C.redTint : C.blueTint;
       const captainId = state.teams[teamKey].captainId;
       const isMyTeam = myTeam === teamKey;
 
       return (
-        <GlassCard accent={color} className="p-4">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <span className="text-2xl">{teamKey === 'red' ? '🔴' : '🔵'}</span>
-              <h3 className="text-lg font-black" style={{ color }}>
-                {TEAM_LABEL[teamKey]}
-              </h3>
-            </div>
-            <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: `${color}20`, color }}>
-              {team.length} / 9
-            </span>
+        <GlassCard accent={color} className="overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-3" style={{ background: color, color: '#fff' }}>
+            <h3 className="text-lg font-black">{TEAM_LABEL[teamKey]}</h3>
+            <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-white/25">{team.length} / 9</span>
           </div>
 
-          <div className="space-y-1.5 mb-3 min-h-[60px]">
-            {team.length === 0 && (
-              <p className="text-xs italic" style={{ color: C.textMuted }}>فاضي — انضم!</p>
-            )}
-            {team.map((p) => {
-              const isCaptain = p.id === captainId;
-              return (
-                <div
-                  key={p.id}
-                  className="flex items-center justify-between gap-2 p-2 rounded-lg"
-                  style={{
-                    background: `${color}10`,
-                    border: `1px solid ${isCaptain ? color + '60' : color + '20'}`,
-                  }}
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-sm truncate">{p.name}</span>
-                    {isCaptain && <span className="text-sm">👑</span>}
-                    {p.id === me.id && <span className="text-[10px]" style={{ color: C.amber }}>أنت</span>}
+          <div className="p-4">
+            <div className="space-y-1.5 mb-3 min-h-[60px]">
+              {team.length === 0 && (
+                <p className="text-xs italic" style={{ color: C.inkMute }}>فاضي — انضم!</p>
+              )}
+              {team.map((p) => {
+                const isCaptain = p.id === captainId;
+                return (
+                  <div
+                    key={p.id}
+                    className="flex items-center justify-between gap-2 p-2 rounded-lg"
+                    style={{ background: tint, border: `1.5px solid ${isCaptain ? color : 'transparent'}` }}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-sm font-bold truncate">{p.name}</span>
+                      {isCaptain && <span className="text-sm">👑</span>}
+                      {p.id === me.id && (
+                        <span className="text-[10px] font-extrabold px-1 rounded" style={{ background: C.gold }}>أنت</span>
+                      )}
+                    </div>
+                    {isAdmin && !isCaptain && (
+                      <button
+                        onClick={() => emit('cn_set_captain', { playerId: p.id, team: teamKey })}
+                        className="text-[10px] font-extrabold px-2 py-0.5 rounded"
+                        style={{ background: C.gold, color: C.ink }}
+                      >
+                        عيّن كابتن
+                      </button>
+                    )}
+                    {isAdmin && isCaptain && (
+                      <button
+                        onClick={() => emit('cn_remove_captain', { team: teamKey })}
+                        className="text-[10px] font-extrabold px-2 py-0.5 rounded"
+                        style={{ background: '#fff', color: C.redDeep, border: `1.5px solid ${C.red}` }}
+                      >
+                        إزالة
+                      </button>
+                    )}
                   </div>
-                  {isAdmin && !isCaptain && (
-                    <button
-                      onClick={() => emit('cn_set_captain', { playerId: p.id, team: teamKey })}
-                      className="text-[10px] px-2 py-0.5 rounded"
-                      style={{ background: `${C.amber}20`, color: C.amber, border: `1px solid ${C.amber}40` }}
-                    >
-                      عيّن كابتن
-                    </button>
-                  )}
-                  {isAdmin && isCaptain && (
-                    <button
-                      onClick={() => emit('cn_remove_captain', { team: teamKey })}
-                      className="text-[10px] px-2 py-0.5 rounded"
-                      style={{ background: `${C.red}20`, color: C.red, border: `1px solid ${C.red}40` }}
-                    >
-                      إزالة
-                    </button>
-                  )}
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
+
+            {isMyTeam && (
+              <GlassButton variant="neutral" size="sm" onClick={() => emit('cn_leave_team')} className="w-full">
+                اخرج
+              </GlassButton>
+            )}
+
+            {!isMyTeam && !myTeam && (
+              <GlassButton
+                variant={teamKey === 'red' ? 'red' : 'blue'}
+                size="sm"
+                onClick={() => emit('cn_select_team', { team: teamKey })}
+                className="w-full"
+              >
+                انضم
+              </GlassButton>
+            )}
+
+            {!isMyTeam && myTeam && (
+              <p className="text-center text-[10px] italic" style={{ color: C.inkMute }}>
+                اخرج من فريقك الأول لو عايز تنضم هنا
+              </p>
+            )}
+            {!isAdmin && isMyTeam && (
+              <div className="mt-2">
+                <GlassButton variant="neutral" size="sm" onClick={() => emit('cn_leave_team')} className="w-full">
+                  اخرج
+                </GlassButton>
+              </div>
+            )}
           </div>
-
-          {/* أنا في الفريق ده → زرار خروج */}
-          {isMyTeam && (
-            <GlassButton
-              variant="neutral"
-              size="sm"
-              onClick={() => emit('cn_leave_team')}
-              className="w-full"
-            >
-              اخرج
-            </GlassButton>
-          )}
-
-          {/* مش في أي فريق → زرار انضمام */}
-          {!isMyTeam && !myTeam && (
-            <GlassButton
-              variant={teamKey === 'red' ? 'red' : 'blue'}
-              size="sm"
-              onClick={() => emit('cn_select_team', { team: teamKey })}
-              className="w-full"
-            >
-              انضم
-            </GlassButton>
-          )}
-
-          {/* في فريق تاني → رسالة توضيحية */}
-          {!isMyTeam && myTeam && (
-            <p className="text-center text-[10px] italic" style={{ color: C.textMuted }}>
-              اخرج من فريقك الأول لو عايز تنضم هنا
-            </p>
-          )}
-          {!isAdmin && isMyTeam && (
-            <GlassButton
-              variant="neutral"
-              size="sm"
-              onClick={() => emit('cn_leave_team')}
-              className="w-full"
-            >
-              اخرج
-            </GlassButton>
-          )}
         </GlassCard>
       );
     };
 
     return (
       <div className="max-w-5xl mx-auto px-4 py-6 space-y-5">
-        <GlassCard className="p-6 text-center">
+        <GlassCard className="p-6 text-center overflow-hidden">
           <motion.div
-            animate={{ rotate: [0, 5, -5, 0] }}
-            transition={{ duration: 3, repeat: Infinity }}
-            className="text-6xl mb-3"
+            initial={{ rotate: -14, scale: 1.5, opacity: 0 }}
+            animate={{ rotate: -7, scale: 1, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 14, delay: 0.2 }}
+            className="absolute top-4 left-4 text-xs font-black px-3 py-1 rounded"
+            style={{ border: `3px solid ${C.red}`, color: C.red }}
           >
-            🎯
+            سرّي للغاية
           </motion.div>
-          <h2 className="text-3xl font-black mb-1">
-            <span className="bg-gradient-to-r from-red-500 via-purple-500 to-blue-500 bg-clip-text text-transparent">
-              كلمة السر
-            </span>
-          </h2>
-          <p className="text-slate-400 text-sm">
-            كل فريق لازم يكون فيه <span className="text-amber-400 font-bold">كابتن 👑</span> + لاعب على الأقل
+          <h2 className="text-4xl sm:text-5xl font-black mb-2">كلمة السر</h2>
+          <p className="text-sm" style={{ color: C.inkDim }}>
+            كل فريق لازم يكون فيه <span className="font-extrabold px-1 rounded" style={{ background: C.gold, color: C.ink }}>كابتن 👑</span> + لاعب على الأقل
           </p>
         </GlassCard>
 
         {unassigned.length > 0 && (
           <GlassCard className="p-3">
-            <p className="text-xs mb-2" style={{ color: C.textDim }}>في انتظار الانضمام ({unassigned.length}):</p>
+            <p className="text-xs mb-2 font-bold" style={{ color: C.inkDim }}>في انتظار الانضمام ({unassigned.length}):</p>
             <div className="flex flex-wrap gap-2">
               {unassigned.map((p) => (
-                <span key={p.id} className="text-xs px-2 py-1 rounded-lg bg-white/5 border border-white/10">
+                <span key={p.id} className="text-xs font-bold px-2 py-1 rounded-lg" style={{ background: C.paper2, border: `1.5px solid ${C.line}` }}>
                   {p.name} {p.id === me.id && '(أنت)'}
                 </span>
               ))}
@@ -1310,7 +1029,7 @@ export default function Codenames({
           </GlassButton>
         )}
         {!isAdmin && (
-          <p className="text-center text-slate-500 text-sm italic">
+          <p className="text-center text-sm italic" style={{ color: C.inkMute }}>
             في انتظار المُيسّر يبدأ اللعبة...
           </p>
         )}
@@ -1326,54 +1045,45 @@ export default function Codenames({
     const isMyCaptain = me.isCaptain && isMyTurn;
     const canGuess = isMyTurn && !me.isCaptain && me.team;
     const awaitingHint = isMyTurn && !state.hint;
+    const turnColor = TEAM_COLOR[state.currentTeam];
 
     return (
-      <div className="w-full max-w-7xl mx-auto px-3 sm:px-4 py-2">
+      <div className="w-full max-w-7xl mx-auto px-3 sm:px-4 py-3">
         <div className="flex gap-4">
-
-          {/* Main content */}
           <div className="flex-1 min-w-0">
-
             {/* Status bar */}
-            <GlassCard
-              className="p-3 mb-4"
-              accent={state.currentTeam === 'red' ? C.red : C.blue}
-            >
+            <GlassCard accent={turnColor} className="p-3 mb-4">
               <div className="flex items-center justify-between flex-wrap gap-3">
                 <div className="flex items-center gap-3">
                   <motion.div
-                    className="w-3 h-3 rounded-full"
-                    style={{
-                      background: state.currentTeam === 'red' ? C.red : C.blue,
-                      boxShadow: `0 0 16px ${state.currentTeam === 'red' ? C.red : C.blue}`,
-                    }}
-                    animate={{ scale: [1, 1.4, 1] }}
+                    className="w-3.5 h-3.5 rounded-full"
+                    style={{ background: turnColor }}
+                    animate={{ scale: [1, 1.35, 1] }}
                     transition={{ duration: 1.4, repeat: Infinity }}
                   />
                   <div>
-                    <p className="text-[10px] uppercase tracking-widest" style={{ color: C.textMuted }}>الدور</p>
-                    <p className="text-base font-black" style={{ color: state.currentTeam === 'red' ? C.red : C.blue }}>
+                    <p className="text-[10px] font-bold" style={{ color: C.inkMute }}>الدور</p>
+                    <p className="text-base font-black" style={{ color: turnColor }}>
                       {TEAM_LABEL[state.currentTeam]}
-                      {isMyTurn && <span className="text-xs text-amber-400 mr-2"> (دورك!)</span>}
+                      {isMyTurn && (
+                        <span className="text-[11px] mr-2 px-1.5 py-0.5 rounded" style={{ background: C.gold, color: C.ink }}>
+                          دورك!
+                        </span>
+                      )}
                     </p>
                   </div>
                 </div>
 
                 {state.hint && (
                   <div className="text-center">
-                    <p className="text-[10px] uppercase tracking-widest" style={{ color: C.textMuted }}>تخمينات</p>
-                    <p className="text-lg font-black tabular-nums text-white">
+                    <p className="text-[10px] font-bold" style={{ color: C.inkMute }}>تخمينات</p>
+                    <p className="text-lg font-black tabular-nums">
                       {state.guessesLeft} / {state.hint.number + 1}
                     </p>
                   </div>
                 )}
-                {/* ✅ أي لاعب في الفريق يقدر ينهي الدور (مش الكابتن) */}
                 {canGuess && state.hint && (
-                  <GlassButton
-                    variant="neutral"
-                    size="sm"
-                    onClick={() => emit('cn_end_turn')}
-                  >
+                  <GlassButton variant="neutral" size="sm" onClick={() => emit('cn_end_turn')}>
                     ✋ خلصنا — إنهاء الدور
                   </GlassButton>
                 )}
@@ -1389,12 +1099,12 @@ export default function Codenames({
                   exit={{ opacity: 0, y: -10 }}
                   className="mb-4"
                 >
-                  <GlassCard accent={C.amber} className="p-4">
+                  <GlassCard accent={C.ink} className="p-4">
                     <div className="flex items-center gap-2 mb-3">
                       <span className="text-2xl">👑</span>
                       <div>
-                        <p className="text-sm font-black text-amber-400">دور الكابتن — أعطي تلميح</p>
-                        <p className="text-[10px]" style={{ color: C.textMuted }}>
+                        <p className="text-sm font-black">دور الكابتن — أعطي تلميح</p>
+                        <p className="text-[10px]" style={{ color: C.inkMute }}>
                           كلمة واحدة + رقم (عدد الكلمات اللي بتوصفهم)
                         </p>
                       </div>
@@ -1407,26 +1117,26 @@ export default function Codenames({
                         onKeyDown={(e) => { if (e.key === 'Enter') handleHintSubmit(); }}
                         placeholder="مثال: إضاءة"
                         maxLength={30}
-                        className="flex-1 bg-white/[0.06] border-2 border-amber-400/40 rounded-xl px-4 py-3 text-lg font-bold text-white outline-none focus:border-amber-400 transition placeholder:text-slate-600"
+                        className="flex-1 rounded-xl px-4 py-3 text-lg font-extrabold outline-none transition"
+                        style={{ background: '#FFF7CC', border: `2px solid ${C.ink}`, color: C.ink }}
                       />
-                      <div className="flex items-center gap-2 bg-white/[0.06] border-2 border-amber-400/40 rounded-xl px-3">
-                        <span className="text-xs" style={{ color: C.textDim }}>الرقم:</span>
+                      <div
+                        className="flex items-center gap-2 rounded-xl px-3"
+                        style={{ background: '#fff', border: `2px solid ${C.ink}` }}
+                      >
+                        <span className="text-xs font-bold" style={{ color: C.inkDim }}>الرقم:</span>
                         <select
                           value={hintNumber}
                           onChange={(e) => setHintNumber(parseInt(e.target.value))}
-                          className="bg-transparent text-lg font-bold text-white outline-none cursor-pointer py-3"
+                          className="bg-transparent text-lg font-extrabold outline-none cursor-pointer py-3"
+                          style={{ color: C.ink }}
                         >
-                          {[1,2,3,4,5,6,7,8,9].map((n) => (
-                            <option key={n} value={n} className="bg-[#0a0a1a]">{n}</option>
+                          {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+                            <option key={n} value={n}>{n}</option>
                           ))}
                         </select>
                       </div>
-                      <GlassButton
-                        variant="amber"
-                        size="lg"
-                        disabled={!hintWord.trim()}
-                        onClick={handleHintSubmit}
-                      >
+                      <GlassButton variant="amber" size="lg" disabled={!hintWord.trim()} onClick={handleHintSubmit}>
                         📢 أرسل التلميح
                       </GlassButton>
                     </div>
@@ -1435,36 +1145,26 @@ export default function Codenames({
               )}
             </AnimatePresence>
 
-            {/* Team captain view (non-turn) */}
+            {/* Captain after hint */}
             {isMyCaptain && !awaitingHint && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="mb-4"
-              >
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mb-4">
                 <GlassCard className="p-3 text-center">
-                  <p className="text-xs" style={{ color: C.textDim }}>
-                    ✅ التلميح اتسجل: <span className="font-black text-white">"{state.hint.word}" — {state.hint.number}</span>
+                  <p className="text-xs" style={{ color: C.inkDim }}>
+                    ✅ التلميح اتسجل: <span className="font-black" style={{ color: C.ink }}>"{state.hint.word}" — {state.hint.number}</span>
                     <br />
-                    <span className="text-[10px]" style={{ color: C.textMuted }}>
-                      فريقتك بتخمن دلوقتي...
-                    </span>
+                    <span className="text-[10px]" style={{ color: C.inkMute }}>فريقتك بتخمن دلوقتي...</span>
                   </p>
                 </GlassCard>
               </motion.div>
             )}
 
-            {/* Guesser waiting for hint */}
+            {/* Guesser waiting */}
             {canGuess && awaitingHint && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="mb-4"
-              >
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mb-4">
                 <GlassCard className="p-3 text-center">
                   <motion.p
-                    className="text-sm"
-                    style={{ color: C.amber }}
+                    className="text-sm font-bold"
+                    style={{ color: C.inkDim }}
                     animate={{ opacity: [0.5, 1, 0.5] }}
                     transition={{ duration: 1.5, repeat: Infinity }}
                   >
@@ -1474,27 +1174,26 @@ export default function Codenames({
               </motion.div>
             )}
 
-            {/* Hint shown to guessers */}
+            {/* Hint shown to guessers — ورقة لاصقة */}
             {canGuess && state.hint && (
               <motion.div
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
+                initial={{ opacity: 0, scale: 0.9, rotate: -2 }}
+                animate={{ opacity: 1, scale: 1, rotate: -0.6 }}
                 className="mb-4"
               >
-                <GlassCard accent={C.amber} className="p-4 text-center">
-                  <p className="text-[10px] uppercase tracking-widest mb-1" style={{ color: C.textMuted }}>
-                    تلميح الكابتن
+                <div
+                  className="rounded-md p-4 text-center"
+                  style={{ background: C.gold, color: C.ink, boxShadow: `0 5px 0 ${C.goldDeep}` }}
+                >
+                  <p className="text-[10px] font-extrabold mb-1 opacity-70">تلميح الكابتن</p>
+                  <p className="text-3xl font-black mb-2">
+                    "{state.hint.word}" — {state.hint.number}
                   </p>
-                  <p className="text-2xl font-black text-white mb-2">
-                    "{state.hint.word}" <span className="text-amber-400">— {state.hint.number}</span>
-                  </p>
-                  <p className="text-xs" style={{ color: C.amber }}>
-                    🎯 عندك {state.guessesLeft} تخمين — اضغط على أي كلمة
-                  </p>
-                  <p className="text-[10px] mt-2" style={{ color: C.textMuted }}>
+                  <p className="text-xs font-bold">🎯 عندك {state.guessesLeft} تخمين — اضغط على أي كلمة</p>
+                  <p className="text-[10px] mt-2 opacity-75">
                     💬 اتفقوا مع فريقك في الشات، ولما تخلصوا دوس "إنهاء الدور"
                   </p>
-                </GlassCard>
+                </div>
               </motion.div>
             )}
 
@@ -1507,24 +1206,18 @@ export default function Codenames({
                   canSeeColors={canSeeColors}
                   canGuess={canGuess}
                   onGuess={(i) => emit('cn_guess', { index: i })}
-                  isCurrentTeam={isMyTurn}
                 />
               ))}
             </div>
 
-            {/* Bottom hint */}
             {canSeeColors && (
               <div className="mt-4 text-center">
-                <p className="text-xs" style={{ color: C.textMuted }}>
-                  👑 أنت الكابتن — بتشوف الألوان
-                </p>
+                <p className="text-xs font-bold" style={{ color: C.inkMute }}>👑 أنت الكابتن — بتشوف الألوان</p>
               </div>
             )}
             {canGuess && (
               <div className="mt-4 text-center">
-                <p className="text-xs" style={{ color: C.textMuted }}>
-                  👀 مفيش ألوان — لازم تخمن من التلميح
-                </p>
+                <p className="text-xs font-bold" style={{ color: C.inkMute }}>👀 مفيش ألوان — لازم تخمن من التلميح</p>
               </div>
             )}
           </div>
@@ -1563,7 +1256,7 @@ export default function Codenames({
   // ENDED
   // ============================================================
   const renderEnded = () => {
-    const winnerColor = state.winner === 'red' ? C.red : C.blue;
+    const winnerColor = TEAM_COLOR[state.winner];
     const isWinner = myTeam === state.winner;
     const winnerLabel = TEAM_LABEL[state.winner];
 
@@ -1572,52 +1265,31 @@ export default function Codenames({
         <Confetti />
 
         <motion.div
-          initial={{ opacity: 0, scale: 0.5, y: 40 }}
+          initial={{ opacity: 0, scale: 0.7, y: 40 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ type: 'spring', stiffness: 200 }}
+          transition={{ type: 'spring', stiffness: 220 }}
           className="relative z-30 text-center"
         >
-          <motion.div
-            className="text-8xl mb-4"
-            animate={{ rotate: [0, 10, -10, 0], scale: [1, 1.15, 1] }}
-            transition={{ duration: 2, repeat: Infinity }}
+          <div
+            className="rounded-3xl px-6 py-10"
+            style={{ background: winnerColor, color: '#fff', boxShadow: `0 8px 0 ${state.winner === 'red' ? C.redDeep : C.blueDeep}` }}
           >
-            {isWinner ? '🏆' : '😔'}
-          </motion.div>
-          <p className="text-xs uppercase tracking-[0.3em] mb-3" style={{ color: C.textMuted }}>
-            الفائز
-          </p>
-          <motion.h2
-            className="text-5xl sm:text-6xl font-black mb-4"
-            style={{
-              color: winnerColor,
-              textShadow: `0 0 40px ${winnerColor}, 0 0 80px ${winnerColor}60`,
-            }}
-            animate={{ scale: [1, 1.04, 1] }}
-            transition={{ duration: 2, repeat: Infinity }}
-          >
-            {winnerLabel}
-          </motion.h2>
-
-          {isWinner && myTeam && (
-            <p className="text-emerald-400 text-lg font-bold">🎉 فريقك فاز!</p>
-          )}
+            <div className="text-7xl mb-3">{isWinner ? '🏆' : myTeam ? '😔' : '🏆'}</div>
+            <p className="text-xs font-bold opacity-80 mb-2">الفائز</p>
+            <h2 className="text-4xl sm:text-5xl font-black">{winnerLabel}</h2>
+            {isWinner && myTeam && <p className="mt-3 text-lg font-extrabold">🎉 فريقك فاز!</p>}
+          </div>
 
           <div className="flex items-center justify-center gap-4 mt-6">
-            <div className="rounded-2xl p-4" style={{ background: `${C.red}15`, border: `1px solid ${C.red}40` }}>
-              <p className="text-xs" style={{ color: C.textDim }}>🔴 أحمر</p>
-              <p className="text-3xl font-black tabular-nums" style={{ color: C.red }}>
-                {state.teams.red.wordsLeft}
-              </p>
-              <p className="text-[10px]" style={{ color: C.textMuted }}>متبقي</p>
-            </div>
-            <div className="rounded-2xl p-4" style={{ background: `${C.blue}15`, border: `1px solid ${C.blue}40` }}>
-              <p className="text-xs" style={{ color: C.textDim }}>🔵 أزرق</p>
-              <p className="text-3xl font-black tabular-nums" style={{ color: C.blue }}>
-                {state.teams.blue.wordsLeft}
-              </p>
-              <p className="text-[10px]" style={{ color: C.textMuted }}>متبقي</p>
-            </div>
+            {['red', 'blue'].map((k) => (
+              <GlassCard key={k} accent={TEAM_COLOR[k]} className="px-6 py-4">
+                <p className="text-xs font-bold" style={{ color: C.inkDim }}>{k === 'red' ? '🔴 أحمر' : '🔵 أزرق'}</p>
+                <p className="text-4xl font-black tabular-nums" style={{ color: TEAM_COLOR[k] }}>
+                  {state.teams[k].wordsLeft}
+                </p>
+                <p className="text-[10px]" style={{ color: C.inkMute }}>متبقي</p>
+              </GlassCard>
+            ))}
           </div>
         </motion.div>
 
@@ -1628,12 +1300,7 @@ export default function Codenames({
             transition={{ delay: 0.6 }}
             className="mt-8 relative z-30"
           >
-            <GlassButton
-              variant="success"
-              size="lg"
-              onClick={() => emit('cn_reset')}
-              className="w-full"
-            >
+            <GlassButton variant="success" size="lg" onClick={() => emit('cn_reset')} className="w-full">
               🔄 العب تاني
             </GlassButton>
           </motion.div>
@@ -1646,7 +1313,8 @@ export default function Codenames({
   // MAIN
   // ============================================================
   return (
-    <div dir="rtl" className="relative min-h-screen text-white overflow-hidden">
+    <div dir="rtl" className="cn-root relative min-h-screen overflow-hidden" style={{ color: C.ink }}>
+      <FontStyle />
       <BackgroundFX />
       {renderHUD()}
 
@@ -1671,25 +1339,21 @@ export default function Codenames({
       <AnimatePresence>
         {error && (
           <motion.div
-            initial={{ opacity: 0, y: -50, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -50, scale: 0.9 }}
+            initial={{ opacity: 0, y: -50 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -50 }}
             className="fixed top-4 left-1/2 -translate-x-1/2 z-[60]"
           >
-            <div className="rounded-2xl p-[1.5px] overflow-hidden">
-              <motion.div
-                className="absolute inset-[-150%]"
-                style={{ background: 'conic-gradient(from 0deg, transparent 0%, #ef4444 20%, #fbbf24 40%, transparent 60%)' }}
-                animate={{ rotate: 360 }}
-                transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
-              />
-              <div className="relative rounded-2xl bg-[#0a0a1a] px-6 py-3 font-bold">⚠️ {error}</div>
+            <div
+              className="rounded-xl px-6 py-3 font-extrabold"
+              style={{ background: C.red, color: '#fff', boxShadow: `0 4px 0 ${C.redDeep}` }}
+            >
+              ⚠️ {error}
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* ✅ Rules Modal */}
       <RulesModal open={rulesOpen} onClose={() => setRulesOpen(false)} />
     </div>
   );

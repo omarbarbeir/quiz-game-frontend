@@ -1,6 +1,7 @@
 // components/MovieTacToeRound.jsx
 // 🎬 XO السينمائية / كورة — TTT + Connect4 · فردي + جماعي (Fullscreen + Liquid Glass)
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+// الباليت: كحلي #080F1B + أزرق #329DD2 (الواجهة) + برتقالي أحمر #FF4C2B (التحدي)
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   FaHome, FaLock, FaCrown, FaSignOutAlt, FaRedo,
@@ -9,20 +10,25 @@ import {
 
 /* ==================== Theme ==================== */
 const C = {
-  bg0: '#08090d',
-  bg1: '#0f1117',
-  surface: '#151822',
-  surface2: '#1a1e2b',
+  bg0: '#080F1B',
+  bg1: '#0D1A2E',
+  surface: '#111F36',
+  surface2: '#162744',
   border: 'rgba(255,255,255,0.08)',
-  text: '#e5e7eb',
-  muted: '#94a3b8',
-  dim: '#64748b',
-  cinema:   { primary: '#f59e0b', light: '#fbbf24', rgb: '245,158,11' },
-  football: { primary: '#22c55e', light: '#4ade80', rgb: '34,197,94' },
-  neutral:  { rgb: '148,163,184' },
+  text: '#EAF2FA',
+  muted: '#8FA6BF',
+  dim: '#5E7590',
+  // لون التحدي: بنستخدمه بس في اللحظات الحاسمة (آخر 10 ثواني، الأخطاء)
+  challenge: '#FF4C2B',
+  // سينما = دافي (برتقالي أحمر) / كورة = بارد (أزرق)
+  cinema:   { primary: '#FF4C2B', light: '#FF7A5C', rgb: '255,76,43' },
+  football: { primary: '#329DD2', light: '#6CBDE6', rgb: '50,157,210' },
+  success:  { primary: '#22c55e', rgb: '34,197,94' },
+  neutral:  { rgb: '143,166,191' },
   danger:   { rgb: '220,38,38' },
 };
 
+// ألوان الفرق (متبعدة عن أزرق الواجهة وبرتقالي التحدي عشان ما يتلخبطوش)
 const PALETTE = [
   { name: 'قرمزي', hex: '#e6395b' },
   { name: 'أزرق', hex: '#3b82f6' },
@@ -31,7 +37,7 @@ const PALETTE = [
   { name: 'وردي', hex: '#ec4899' },
   { name: 'فيروزي', hex: '#14b8a6' },
   { name: 'ذهبي', hex: '#eab308' },
-  { name: 'سماوي', hex: '#0ea5e9' },
+  { name: 'بنفسجي', hex: '#a855f7' },
 ];
 
 const CATEGORY_INFO = {
@@ -143,7 +149,7 @@ function GlassPanel({ children, accent, className = '', style = {} }) {
     <div
       className={`relative rounded-2xl ${className}`}
       style={{
-        background: `linear-gradient(145deg, rgba(${accentRGB},0.08), rgba(21,24,34,0.7))`,
+        background: `linear-gradient(145deg, rgba(${accentRGB},0.08), rgba(17,31,54,0.72))`,
         backdropFilter: 'blur(20px) saturate(1.4)',
         WebkitBackdropFilter: 'blur(20px) saturate(1.4)',
         border: `1px solid rgba(${accentRGB},0.2)`,
@@ -347,7 +353,7 @@ function TttCell({ cell, cellTeam, isSelected, isPending, pendingColor, onClick,
     backdropFilter: 'blur(14px) saturate(1.4)',
     WebkitBackdropFilter: 'blur(14px) saturate(1.4)',
     border: `2.5px solid ${cell && cellTeam ? cellTeam.color
-      : isSelected ? `rgb(${accentRGB})`
+      : isSelected ? C.challenge
       : isPending ? pendingColor
       : 'rgba(255,255,255,0.08)'}`,
     boxShadow: cell && cellTeam
@@ -355,7 +361,7 @@ function TttCell({ cell, cellTeam, isSelected, isPending, pendingColor, onClick,
       : isPending
         ? `0 0 20px ${pendingColor}66, inset 0 1px 1px rgba(255,255,255,0.12)`
         : isSelected
-          ? `0 0 20px rgba(${accentRGB},0.4), inset 0 1px 1px rgba(255,255,255,0.12)`
+          ? `0 0 20px rgba(255,76,43,0.45), inset 0 1px 1px rgba(255,255,255,0.12)`
           : 'inset 0 1px 1px rgba(255,255,255,0.06)',
     cursor: clickable ? 'pointer' : 'default',
     transition: 'all 0.25s',
@@ -512,7 +518,7 @@ function WinnerModal({ winner, game, teamOf, isAdmin, onNewRound, onReset, onExi
     left: Math.random() * 100,
     delay: Math.random() * 2,
     duration: 3 + Math.random() * 2,
-    color: ['#f59e0b', '#22c55e', '#eab308', '#ef4444', '#06b6d4'][i % 5],
+    color: ['#FF4C2B', '#329DD2', '#FFD166', '#EAF2FA', '#6CBDE6'][i % 5],
     size: 6 + Math.random() * 8,
     rotate: Math.random() * 360,
   })), []);
@@ -525,7 +531,7 @@ function WinnerModal({ winner, game, teamOf, isAdmin, onNewRound, onReset, onExi
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       className="fixed inset-0 z-[200] flex items-center justify-center p-4"
-      style={{ background: 'radial-gradient(circle at 50% 50%, rgba(0,0,0,0.85), rgba(0,0,0,0.95))' }}>
+      style={{ background: 'radial-gradient(circle at 50% 50%, rgba(3,7,14,0.85), rgba(3,7,14,0.96))' }}>
       {!winner.draw && confetti.map(c => (
         <div
           key={c.id}
@@ -617,6 +623,7 @@ function WinnerModal({ winner, game, teamOf, isAdmin, onNewRound, onReset, onExi
 }
 
 function hexToRgb(hex) {
+  if (!hex) return '255,255,255';
   const m = hex.replace('#', '').match(/.{2}/g);
   if (!m) return '255,255,255';
   return m.map(x => parseInt(x, 16)).join(',');
@@ -768,6 +775,7 @@ export default function MovieTacToeRound({ socket, roomCode, players, currentPla
   const canVote = isVoting && myTeam && myTeam !== game.pendingAnswer?.team;
   const timerMax = timerKind === 'vote' ? 20 : 45;
   const timerPct = Math.max(0, Math.min(100, (timeLeft / timerMax) * 100));
+  const timeIsLow = timeLeft > 0 && timeLeft <= 10;
 
   const selectedCellIndex = game.selectedCell;
   const selectedColIndex = game.selectedCol;
@@ -1034,9 +1042,14 @@ export default function MovieTacToeRound({ socket, roomCode, players, currentPla
                 ? `⏳ ${teamOf(game.pendingAnswer.team)?.name} — بانتظار التصويت`
                 : `🎯 دور: ${active?.name}`}
             </span>
-            <span className="text-xs font-black tabular-nums" style={{ color: C.muted }}>
+            {/* آخر 10 ثواني: العداد يتحول للون التحدي */}
+            <motion.span
+              animate={timeIsLow ? { scale: [1, 1.18, 1] } : { scale: 1 }}
+              transition={timeIsLow ? { duration: 1, repeat: Infinity } : {}}
+              className="text-xs font-black tabular-nums"
+              style={{ color: timeIsLow ? C.challenge : C.muted }}>
               {timeLeft}s
-            </span>
+            </motion.span>
           </div>
           <div className="w-72 h-1.5 rounded-full overflow-hidden"
             style={{ background: 'rgba(0,0,0,0.5)', boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.5)' }}>
@@ -1045,10 +1058,12 @@ export default function MovieTacToeRound({ socket, roomCode, players, currentPla
               transition={{ duration: 1, ease: 'linear' }}
               className="h-full rounded-full"
               style={{
-                background: timerColor
-                  ? `linear-gradient(90deg, ${timerColor}, ${timerColor}cc)`
-                  : `linear-gradient(90deg, rgb(${accent.rgb}), rgba(${accent.rgb},0.5))`,
-                boxShadow: `0 0 12px ${timerColor || `rgba(${accent.rgb},0.6)`}`,
+                background: timeIsLow
+                  ? `linear-gradient(90deg, ${C.challenge}, ${C.cinema.light})`
+                  : timerColor
+                    ? `linear-gradient(90deg, ${timerColor}, ${timerColor}cc)`
+                    : `linear-gradient(90deg, rgb(${accent.rgb}), rgba(${accent.rgb},0.5))`,
+                boxShadow: `0 0 12px ${timeIsLow ? C.challenge : (timerColor || `rgba(${accent.rgb},0.6)`)}`,
               }} />
           </div>
         </motion.div>
@@ -1120,8 +1135,8 @@ export default function MovieTacToeRound({ socket, roomCode, players, currentPla
                             onClick={() => canActForMyTeam && !isVoting && game.phase === 'playing' && selectCol(c)}
                             style={{
                               width: CELL, minWidth: CELL, flexShrink: 0,
-                              background: selectedColIndex === c ? `rgba(${accent.rgb},0.14)` : 'transparent',
-                              border: `1.5px solid ${selectedColIndex === c ? `rgba(${accent.rgb},0.6)` : 'transparent'}`,
+                              background: selectedColIndex === c ? 'rgba(255,76,43,0.14)' : 'transparent',
+                              border: `1.5px solid ${selectedColIndex === c ? 'rgba(255,76,43,0.65)' : 'transparent'}`,
                               borderRadius: 12,
                               padding: 2,
                               cursor: canActForMyTeam && !isVoting && game.phase === 'playing' ? 'pointer' : 'default',
@@ -1196,7 +1211,7 @@ export default function MovieTacToeRound({ socket, roomCode, players, currentPla
             transition={{ type: 'spring', stiffness: 320, damping: 30 }}
             className="fixed left-0 right-0 bottom-0 z-[60] px-3 sm:px-4 pb-3 sm:pb-4"
             style={{
-              background: 'linear-gradient(to top, rgba(5,5,15,0.98) 0%, rgba(5,5,15,0.9) 60%, transparent 100%)',
+              background: 'linear-gradient(to top, rgba(3,7,14,0.98) 0%, rgba(3,7,14,0.9) 60%, transparent 100%)',
               paddingTop: 40,
             }}>
             <GlassPanel accent={accent} className="p-4 max-w-xl mx-auto">
@@ -1241,7 +1256,7 @@ export default function MovieTacToeRound({ socket, roomCode, players, currentPla
             transition={{ type: 'spring', stiffness: 320, damping: 30 }}
             className="fixed left-0 right-0 bottom-0 z-[60] px-3 sm:px-4 pb-3 sm:pb-4"
             style={{
-              background: 'linear-gradient(to top, rgba(5,5,15,0.98) 0%, rgba(5,5,15,0.9) 60%, transparent 100%)',
+              background: 'linear-gradient(to top, rgba(3,7,14,0.98) 0%, rgba(3,7,14,0.9) 60%, transparent 100%)',
               paddingTop: 40,
             }}>
             <GlassPanel accent={accent} className="p-4 max-w-xl mx-auto text-center">
@@ -1268,7 +1283,7 @@ export default function MovieTacToeRound({ socket, roomCode, players, currentPla
             transition={{ type: 'spring', stiffness: 320, damping: 30 }}
             className="fixed left-0 right-0 bottom-0 z-[60] px-3 sm:px-4 pb-3 sm:pb-4"
             style={{
-              background: 'linear-gradient(to top, rgba(5,5,15,0.98) 0%, rgba(5,5,15,0.9) 60%, transparent 100%)',
+              background: 'linear-gradient(to top, rgba(3,7,14,0.98) 0%, rgba(3,7,14,0.9) 60%, transparent 100%)',
               paddingTop: 40,
             }}>
             <GlassPanel accent={accent} className="p-4 sm:p-5 max-w-xl mx-auto text-center">
@@ -1283,7 +1298,7 @@ export default function MovieTacToeRound({ socket, roomCode, players, currentPla
                 (() => {
                   const alreadyVoted = game.votes && game.votes[myId] !== undefined;
                   return alreadyVoted ? (
-                    <div className="text-sm font-black" style={{ color: C.football.primary }}>
+                    <div className="text-sm font-black" style={{ color: C.success.primary }}>
                       ✅ تم التصويت — بانتظار باقي أعضاء فريقك
                       <div className="text-xs mt-1" style={{ color: C.muted }}>
                         ({game.voteCount} من {game.voteNeeded} صوّتوا)
@@ -1293,7 +1308,7 @@ export default function MovieTacToeRound({ socket, roomCode, players, currentPla
                     <div className="flex justify-center gap-2 sm:gap-3">
                       <GlassBtn
                         onClick={() => vote(true)}
-                        accent={{ rgb: '34,197,94' }}
+                        accent={{ rgb: C.success.rgb }}
                         variant="primary"
                         style={{ padding: '10px 24px', fontSize: 14 }}>
                         ✅ صحيح
@@ -1347,7 +1362,7 @@ function Shell({ children }) {
   return (
     <div className="fixed inset-0 z-[900] flex flex-col overflow-hidden"
       style={{
-        background: `radial-gradient(ellipse at 50% -10%, ${C.bg1} 0%, ${C.bg0} 60%, #000 100%)`,
+        background: `radial-gradient(ellipse at 50% -10%, ${C.bg1} 0%, ${C.bg0} 60%, #02050A 100%)`,
       }}>
       {/* نقاط خلفية ناعمة */}
       <div
