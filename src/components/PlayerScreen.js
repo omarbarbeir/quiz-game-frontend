@@ -23,6 +23,9 @@ import SwordRound from './SwordRound';
 import HangmanRound from './HangmanRound';
 import ReverseAudioRound from './ReverseAudioRound';
 import FootballAuctionRound from './FootballAuctionRound';
+import PenaltyDuelRound from './PenaltyDuelRound';
+import FootballClubsRound from './FootballClubsRound';
+import FootballCluesRound from './FootballCluesRound';
 import { GOLD, BG_GRADIENT, GLASS, BTN_PRIMARY, BTN_OUTLINE } from '../theme/goldenNoir';
 
 const labelStyle = {
@@ -193,6 +196,35 @@ const PlayerScreen = ({
     setVotedFor(null);
   }, [currentQuestion]);
 
+  // Auto-switch لما لعبة football-clues تبدأ (للـ reconnection)
+  useEffect(() => {
+    const handleState = (state) => {
+      if (state && currentQuestion?.category !== 'football-clues') {
+        setCurrentQuestion({
+          id: 'football-clues',
+          category: 'football-clues',
+          text: 'تخمين اللاعب',
+          answer: '',
+        });
+        setGameStatus('playing');
+      }
+    };
+    socket.on('football_clues_state', handleState);
+    return () => socket.off('football_clues_state', handleState);
+  }, [socket, currentQuestion, setCurrentQuestion, setGameStatus]);
+
+  // ← Back to lobby (admin triggers it)
+  useEffect(() => {
+    const handleBack = () => {
+      setCurrentQuestion(null);
+      setActivePlayer(null);
+      setBuzzerLocked(false);
+      setGameStatus('lobby');
+    };
+    socket.on('football_clues_back_to_lobby', handleBack);
+    return () => socket.off('football_clues_back_to_lobby', handleBack);
+  }, [socket, setCurrentQuestion, setActivePlayer, setBuzzerLocked, setGameStatus]);
+
   // ============================================================
   // Game-specific fullscreen returns (unchanged)
   // ============================================================
@@ -242,6 +274,53 @@ const PlayerScreen = ({
 
   if (currentQuestion?.category === 'football-auction') {
     return <FootballAuctionRound socket={socket} roomCode={roomCode} players={players} playerId={playerId} isAdmin={false} onLeaveRoom={onLeaveRoom} />;
+  }
+
+  if (currentQuestion?.category === 'penalty-duel') {
+    return (
+      <PenaltyDuelRound
+        socket={socket}
+        roomCode={roomCode}
+        playerId={playerId}
+        playerName={playerName}
+        isAdmin={false}
+        players={players}
+        onGameEnd={() => {
+          if (setCurrentQuestion) setCurrentQuestion(null);
+          if (setActivePlayer) setActivePlayer(null);
+          if (setBuzzerLocked) setBuzzerLocked(false);
+          if (setGameStatus) setGameStatus('playing');
+        }}
+      />
+    );
+  }
+
+  if (currentQuestion?.category === 'football-clubs') {
+    return (
+      <FootballClubsRound
+        socket={socket} roomCode={roomCode} playerId={playerId} playerName={playerName}
+        isAdmin={false} players={players}
+        onGameEnd={() => {
+          if (setCurrentQuestion) setCurrentQuestion(null);
+          if (setActivePlayer) setActivePlayer(null);
+          if (setBuzzerLocked) setBuzzerLocked(false);
+          if (setGameStatus) setGameStatus('playing');
+        }}
+      />
+    );
+  }
+
+  if (currentQuestion?.category === 'football-clues') {
+    return (
+      <FootballCluesRound
+        socket={socket}
+        roomCode={roomCode}
+        playerId={playerId}
+        playerName={playerName}
+        isAdmin={false}
+        players={players}
+      />
+    );
   }
 
   if (currentQuestion?.category === 'mafiosa') {

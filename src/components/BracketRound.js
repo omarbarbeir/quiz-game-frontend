@@ -1,11 +1,34 @@
 // components/BracketRound.jsx
-// 🏆 دور الـ 16 – واجهة كاملة (Tournament Fullscreen + Gold/Emerald Theme)
+// 🏆 دور الـ 16 – واجهة كاملة (Night Stadium: Pitch Green + Gold + Ivory)
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { FaSignOutAlt, FaRedo, FaRandom, FaCrown, FaArrowLeft } from 'react-icons/fa';
 import { motion, AnimatePresence } from 'framer-motion';
 
+/* ==================== 🎨 Tokens ====================
+   ملعب بالليل: أخضر عشب غامق + دهبي الكأس + عاجي + نعناعي للفايز */
+const G = {
+  bg0: '#04110C',
+  bg1: '#0A1F16',
+  bg2: '#0F2A1E',
+  gold: '#F5B942',
+  goldRgb: '245,185,66',
+  goldDeep: '#B07F14',
+  ivory: '#F3EAD7',
+  ivoryRgb: '243,234,215',
+  mint: '#3DF5A6',
+  mintRgb: '61,245,166',
+  sage: '#6F8A7C',
+  coral: '#FF5A4F',
+  coralRgb: '255,90,79',
+};
+
+const GOLD_TEXT = 'linear-gradient(135deg, #F5B942 0%, #FFF3C9 45%, #C98A12 100%)';
+
 /* ==================== Animations ==================== */
 const AnimCSS = `
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&family=Lalezar&display=swap');
+.bk-root { font-family: 'Cairo', system-ui, sans-serif; }
+.bk-display { font-family: 'Lalezar', 'Cairo', sans-serif; letter-spacing: 0; }
 @keyframes bkFadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes bkScaleIn {
   0%   { transform: scale(0.88); opacity: 0; }
@@ -21,8 +44,16 @@ const AnimCSS = `
   100% { background-position: 200% 0; }
 }
 @keyframes bkPulseGlow {
-  0%, 100% { box-shadow: 0 0 20px rgba(251,191,36,0.35), inset 0 0 20px rgba(251,191,36,0.08); }
-  50%      { box-shadow: 0 0 45px rgba(251,191,36,0.7), inset 0 0 30px rgba(251,191,36,0.15); }
+  0%, 100% { box-shadow: 0 0 18px rgba(245,185,66,0.30), inset 0 0 18px rgba(245,185,66,0.06); }
+  50%      { box-shadow: 0 0 40px rgba(245,185,66,0.62), inset 0 0 28px rgba(245,185,66,0.12); }
+}
+@keyframes bkTapHint {
+  0%, 100% { transform: scale(1);    box-shadow: 0 0 0 0 rgba(245,185,66,0.55); }
+  50%      { transform: scale(1.08); box-shadow: 0 0 0 6px rgba(245,185,66,0); }
+}
+@keyframes bkPoint {
+  0%, 100% { transform: translateX(0); }
+  50%      { transform: translateX(-5px); }
 }
 @keyframes bkLineGrow {
   from { transform: scaleY(0); }
@@ -34,8 +65,8 @@ const ROUND_NAMES = ['دور الـ 16', 'ربع النهائي', 'نصف الن
 const ROUND_ICONS = ['⚔️', '🔥', '⚡', '👑'];
 
 /* ==================== Bracket Layout Math ==================== */
-const BRACKET_BASE_SLOT = 150;   // طول كل ماتش في دور الـ 16
-const BRACKET_CARD_H = 120;      // ارتفاع تقريبي للكارد
+const BRACKET_BASE_SLOT = 175;   // طول كل ماتش في دور الـ 16
+const BRACKET_CARD_H = 156;      // ارتفاع تقريبي للكارد
 const BRACKET_TOTAL_H = 8 * BRACKET_BASE_SLOT;   // = 1200px
 
 // موقع الماتش في كل دور بناءً على شجرة البطولة
@@ -45,8 +76,43 @@ function getMatchTop(roundIndex, matchIndex) {
   return centerY - BRACKET_CARD_H / 2;
 }
 
+/* ==================== Pitch background ==================== */
+const PitchBackground = () => (
+  <div className="absolute  inset-0 pointer-events-none overflow-hidden">
+    {/* ضوء الكشافات من فوق */}
+    <div
+      className="absolute inset-0"
+      style={{
+        background:
+          'radial-gradient(ellipse 70% 45% at 50% -5%, rgba(243,234,215,0.12), transparent 70%), radial-gradient(ellipse 60% 40% at 50% 110%, rgba(0,0,0,0.5), transparent 70%)',
+      }}
+    />
+    {/* خطوط الملعب */}
+    <svg className="absolute inset-0 w-full h-full" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice" style={{ opacity: 0.07 }}>
+      <g fill="none" stroke={G.ivory} strokeWidth="2">
+        <rect x="40" y="40" width="920" height="520" rx="8" />
+        <line x1="500" y1="40" x2="500" y2="560" />
+        <circle cx="500" cy="300" r="90" />
+        <circle cx="500" cy="300" r="4" fill={G.ivory} />
+        <rect x="40" y="170" width="130" height="260" />
+        <rect x="830" y="170" width="130" height="260" />
+        <rect x="40" y="235" width="50" height="130" />
+        <rect x="910" y="235" width="50" height="130" />
+      </g>
+    </svg>
+    {/* خطوط عشب خفيفة */}
+    <div
+      className="absolute inset-0"
+      style={{
+        opacity: 0.35,
+        backgroundImage: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.025) 0 80px, transparent 80px 160px)',
+      }}
+    />
+  </div>
+);
+
 /* ==================== Match Card ==================== */
-const MatchCard = ({ match, roundIndex, matchIndex, isActive, hasVoted, onVote, myId }) => {
+const MatchCard = ({ match, isActive, myChoice, isTied, isAdmin, onVote, onBreakTie }) => {
   const votes = match.votes || {};
   const v1 = votes[match.team1] || 0;
   const v2 = votes[match.team2] || 0;
@@ -56,27 +122,32 @@ const MatchCard = ({ match, roundIndex, matchIndex, isActive, hasVoted, onVote, 
 
   const w1 = match.winner === match.team1;
   const w2 = match.winner === match.team2;
+  const hasVoted = !!myChoice;
 
   return (
     <div
-      className="relative rounded-xl p-2.5 transition-all duration-300 h-full"
+      className="relative rounded-2xl p-2.5 transition-all duration-300 h-full"
       style={{
-        background: isActive
-          ? 'linear-gradient(145deg, rgba(251,191,36,0.12), rgba(180,83,9,0.04))'
-          : match.winner
-            ? 'linear-gradient(145deg, rgba(16,185,129,0.08), rgba(5,150,105,0.03))'
-            : 'linear-gradient(145deg, rgba(255,255,255,0.03), rgba(0,0,0,0.15))',
-        backdropFilter: 'blur(14px) saturate(1.4)',
-        WebkitBackdropFilter: 'blur(14px) saturate(1.4)',
-        border: isActive
-          ? '1.5px solid rgba(251,191,36,0.6)'
-          : match.winner
-            ? '1px solid rgba(16,185,129,0.45)'
-            : '1px solid rgba(212,175,55,0.2)',
+        background: isTied
+          ? `linear-gradient(145deg, rgba(${G.goldRgb},0.10), rgba(${G.coralRgb},0.06))`
+          : isActive
+            ? `linear-gradient(145deg, rgba(${G.goldRgb},0.14), rgba(${G.goldRgb},0.03))`
+            : match.winner
+              ? `linear-gradient(145deg, rgba(${G.mintRgb},0.08), rgba(${G.mintRgb},0.02))`
+              : `linear-gradient(145deg, rgba(${G.ivoryRgb},0.05), rgba(0,0,0,0.18))`,
+        backdropFilter: 'blur(12px) saturate(1.3)',
+        WebkitBackdropFilter: 'blur(12px) saturate(1.3)',
+        border: isTied
+          ? `1.5px solid rgba(${G.coralRgb},0.6)`
+          : isActive
+            ? `1.5px solid rgba(${G.goldRgb},0.65)`
+            : match.winner
+              ? `1px solid rgba(${G.mintRgb},0.40)`
+              : `1px solid rgba(${G.ivoryRgb},0.14)`,
         boxShadow: isActive
-          ? '0 0 24px rgba(251,191,36,0.35), inset 0 1px 1px rgba(255,255,255,0.12)'
-          : '0 4px 12px rgba(0,0,0,0.35), inset 0 1px 1px rgba(255,255,255,0.05)',
-        animation: isActive ? 'bkPulseGlow 2.5s ease-in-out infinite' : 'none',
+          ? `0 0 24px rgba(${G.goldRgb},0.30), inset 0 1px 1px rgba(255,255,255,0.10)`
+          : '0 6px 16px rgba(0,0,0,0.35), inset 0 1px 1px rgba(255,255,255,0.05)',
+        animation: isActive && !isTied ? ' 2.5s ease-in-out infinite' : 'none',
       }}
     >
       {/* Team 1 */}
@@ -85,20 +156,29 @@ const MatchCard = ({ match, roundIndex, matchIndex, isActive, hasVoted, onVote, 
         votes={v1}
         pct={pct1}
         isWinner={w1}
-        isActive={isActive && !hasVoted}
         isLoser={match.winner && !w1}
+        canVote={isActive}
+        hasVoted={hasVoted}
+        isMine={myChoice === match.team1}
         onVote={() => onVote(match.team1)}
-        accent="amber"
+        accent="gold"
       />
 
       {/* Divider */}
       <div className="flex items-center justify-center gap-2 my-1.5">
-        <div className="flex-1 h-px" style={{ background: 'linear-gradient(90deg, transparent, rgba(212,175,55,0.4), transparent)' }} />
-        <span className="text-[10px] font-black tracking-widest"
-          style={{ color: 'rgba(251,191,36,0.6)', textShadow: '0 0 6px rgba(251,191,36,0.4)' }}>
-          VS
-        </span>
-        <div className="flex-1 h-px" style={{ background: 'linear-gradient(90deg, transparent, rgba(212,175,55,0.4), transparent)' }} />
+        <div className="flex-1 h-px" style={{ background: `linear-gradient(90deg, transparent, rgba(${G.ivoryRgb},0.30), transparent)` }} />
+        {isTied ? (
+          <span className="text-[10px] font-black" style={{ color: G.coral }}>⚖️ تعادل {v1}–{v2}</span>
+        ) : match.tieMethod ? (
+          <span className="text-[9px] font-black" style={{ color: G.gold }}>
+            {match.tieMethod === 'random' ? '🎲 اتحسمت بالقرعة' : '⚖️ قرار الهوست'}
+          </span>
+        ) : (
+          <span className="text-[10px] font-black tracking-widest" style={{ color: `rgba(${G.goldRgb},0.75)` }}>
+            VS
+          </span>
+        )}
+        <div className="flex-1 h-px" style={{ background: `linear-gradient(90deg, transparent, rgba(${G.ivoryRgb},0.30), transparent)` }} />
       </div>
 
       {/* Team 2 */}
@@ -107,84 +187,142 @@ const MatchCard = ({ match, roundIndex, matchIndex, isActive, hasVoted, onVote, 
         votes={v2}
         pct={pct2}
         isWinner={w2}
-        isActive={isActive && !hasVoted}
         isLoser={match.winner && !w2}
+        canVote={isActive}
+        hasVoted={hasVoted}
+        isMine={myChoice === match.team2}
         onVote={() => onVote(match.team2)}
-        accent="emerald"
+        accent="ivory"
       />
 
-      {/* Status */}
-      {isActive && hasVoted && (
-        <div className="mt-1.5 text-center text-[10px] font-black py-0.5 rounded-lg"
-          style={{
-            color: '#10b981',
-            background: 'rgba(16,185,129,0.12)',
-            border: '1px solid rgba(16,185,129,0.4)',
-          }}>
-          ✓ تم التصويت
+      {/* حسم التعادل */}
+      {isTied && isAdmin && (
+        <div className="mt-1.5 flex items-center gap-1">
+          <button
+            onClick={() => onBreakTie('random')}
+            className="relative shrink-0 px-2 py-1 rounded-full text-[10px] font-black"
+            style={{ background: G.gold, color: G.bg0 }}
+          >
+            🎲 قرعة
+          </button>
+          <button
+            onClick={() => onBreakTie(match.team1)}
+            className="relative flex-1 min-w-0 truncate px-1.5 py-1 rounded-full text-[9px] font-black"
+            style={{ background: `rgba(${G.goldRgb},0.16)`, color: G.gold, border: `1px solid rgba(${G.goldRgb},0.5)` }}
+          >
+            لـ {match.team1}
+          </button>
+          <button
+            onClick={() => onBreakTie(match.team2)}
+            className="relative flex-1 min-w-0 truncate px-1.5 py-1 rounded-full text-[9px] font-black"
+            style={{ background: `rgba(${G.ivoryRgb},0.12)`, color: G.ivory, border: `1px solid rgba(${G.ivoryRgb},0.4)` }}
+          >
+            لـ {match.team2}
+          </button>
+        </div>
+      )}
+      {isTied && !isAdmin && (
+        <div className="mt-1.5 text-center text-[10px] font-black py-0.5 rounded-full"
+          style={{ color: G.coral, background: `rgba(${G.coralRgb},0.10)`, border: `1px solid rgba(${G.coralRgb},0.4)` }}>
+          الهوست هيحسم التعادل...
         </div>
       )}
     </div>
   );
 };
 
-const TeamRow = ({ name, votes, pct, isWinner, isActive, isLoser, onVote, accent }) => {
+const TeamRow = ({ name, votes, pct, isWinner, isLoser, canVote, hasVoted, isMine, onVote, accent }) => {
   const accents = {
-    amber:   { rgb: '251,191,36', solid: '#fbbf24' },
-    emerald: { rgb: '16,185,129', solid: '#10b981' },
+    gold:  { rgb: G.goldRgb, solid: G.gold },
+    ivory: { rgb: G.ivoryRgb, solid: G.ivory },
   };
   const a = accents[accent];
+  const clickable = canVote && !isMine;
 
   return (
-    <div className="relative overflow-hidden rounded-lg">
+    <div className="relative overflow-hidden rounded-xl">
       {/* Background progress */}
       <div
         className="absolute inset-y-0 right-0 transition-all duration-500"
         style={{
           width: `${pct}%`,
           background: isWinner
-            ? 'linear-gradient(90deg, rgba(16,185,129,0.35), rgba(16,185,129,0.15))'
-            : `linear-gradient(90deg, rgba(${a.rgb},0.25), rgba(${a.rgb},0.08))`,
+            ? `linear-gradient(90deg, rgba(${G.mintRgb},0.34), rgba(${G.mintRgb},0.12))`
+            : `linear-gradient(90deg, rgba(${a.rgb},0.26), rgba(${a.rgb},0.07))`,
         }}
       />
 
       <button
-        onClick={isActive ? onVote : undefined}
-        disabled={!isActive}
-        className={`relative w-full flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-lg text-right transition-all ${
-          isActive ? 'cursor-pointer hover:scale-[1.02]' : 'cursor-default'
+        onClick={clickable ? onVote : undefined}
+        disabled={!clickable}
+        className={`relative w-full flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-xl text-right transition-all ${
+          clickable ? 'cursor-pointer hover:scale-[1.02]' : 'cursor-default'
         }`}
         style={{
           background: isWinner
-            ? 'linear-gradient(145deg, rgba(16,185,129,0.28), rgba(5,150,105,0.1))'
-            : 'transparent',
+            ? `linear-gradient(145deg, rgba(${G.mintRgb},0.26), rgba(${G.mintRgb},0.08))`
+            : isMine
+              ? `rgba(${G.mintRgb},0.10)`
+              : 'transparent',
           border: isWinner
-            ? '1px solid rgba(16,185,129,0.55)'
-            : '1px solid transparent',
+            ? `1px solid rgba(${G.mintRgb},0.55)`
+            : isMine
+              ? `1.5px solid rgba(${G.mintRgb},0.65)`
+              : canVote && !hasVoted
+                ? `1.5px dashed rgba(${G.goldRgb},0.65)`
+                : '1px solid transparent',
           opacity: isLoser ? 0.45 : 1,
         }}
       >
         <span className="flex items-center gap-1.5 min-w-0">
-          {isWinner && <FaCrown className="text-[10px] shrink-0" style={{ color: '#fbbf24' }} />}
+          {isWinner && <FaCrown className="text-[10px] shrink-0" style={{ color: G.gold }} />}
           <span
             className="font-black text-xs truncate"
             style={{
-              color: isWinner ? '#d1fae5' : '#fef3c7',
-              textShadow: isWinner ? '0 0 8px rgba(16,185,129,0.8)' : '0 1px 2px rgba(0,0,0,0.6)',
+              color: isWinner ? G.mint : G.ivory,
+              textShadow: isWinner ? `0 0 8px rgba(${G.mintRgb},0.6)` : '0 1px 2px rgba(0,0,0,0.6)',
             }}
           >
             {name}
           </span>
         </span>
-        <span
-          className="text-[10px] font-black shrink-0 px-1.5 py-0.5 rounded-md"
-          style={{
-            color: isWinner ? '#d1fae5' : `rgba(${a.rgb},1)`,
-            background: isWinner ? 'rgba(16,185,129,0.35)' : 'rgba(0,0,0,0.35)',
-            border: isWinner ? '1px solid rgba(16,185,129,0.5)' : '1px solid rgba(255,255,255,0.06)',
-          }}
-        >
-          {votes}
+
+        <span className="flex items-center gap-1 shrink-0">
+          {/* إرشاد: دوس هنا للتصويت */}
+          {canVote && !hasVoted && (
+            <span
+              className="text-[9px] font-black px-1.5 py-0.5 rounded-full whitespace-nowrap"
+              style={{ background: G.gold, color: G.bg0, animation: 'bkTapHint 1.6s ease-in-out infinite' }}
+            >
+              👆 صوّت
+            </span>
+          )}
+          {canVote && hasVoted && !isMine && (
+            <span
+              className="text-[9px] font-black px-1.5 py-0.5 rounded-full whitespace-nowrap"
+              style={{ color: G.gold, border: `1px dashed rgba(${G.goldRgb},0.6)` }}
+            >
+              ↺ غيّر
+            </span>
+          )}
+          {isMine && (
+            <span
+              className="text-[9px] font-black px-1.5 py-0.5 rounded-full whitespace-nowrap"
+              style={{ color: G.bg0, background: G.mint }}
+            >
+              ✓ صوتك
+            </span>
+          )}
+          <span
+            className="text-[10px] font-black px-1.5 py-0.5 rounded-full"
+            style={{
+              color: isWinner ? G.mint : a.solid,
+              background: isWinner ? `rgba(${G.mintRgb},0.20)` : 'rgba(0,0,0,0.35)',
+              border: isWinner ? `1px solid rgba(${G.mintRgb},0.5)` : '1px solid rgba(255,255,255,0.06)',
+            }}
+          >
+            {votes}
+          </span>
         </span>
       </button>
     </div>
@@ -193,31 +331,30 @@ const TeamRow = ({ name, votes, pct, isWinner, isActive, isLoser, onVote, accent
 
 /* ==================== Round Column ==================== */
 const RoundColumn = ({
-  round, roundIndex, currentRoundIndex, votedMatches, onVote,
+  round, roundIndex, currentRoundIndex, getMyChoice, isMatchTied, isAdmin, onVote, onBreakTie,
 }) => {
   const isCurrent = roundIndex === currentRoundIndex;
   const isPast = roundIndex < currentRoundIndex;
   const isEmpty = round.matches.length === 0;
 
   return (
-    <div className="flex flex-col min-w-[210px] flex-1">
+    <div id={`bk-round-${roundIndex}`} className="flex flex-col min-w-[210px] flex-1">
       {/* Round header — ثابت فوق */}
       <div className="text-center mb-3 shrink-0" style={{ height: 30 }}>
         <div
-          className="inline-block px-3 py-1 rounded-lg text-[10px] font-black tracking-wider"
+          className="inline-block px-3.5 py-1 rounded-full text-[10px] font-black tracking-wider"
           style={{
             background: isCurrent
-              ? 'linear-gradient(135deg, rgba(251,191,36,0.35), rgba(180,83,9,0.15))'
+              ? `linear-gradient(135deg, rgba(${G.goldRgb},0.32), rgba(${G.goldRgb},0.10))`
               : isPast
-                ? 'linear-gradient(135deg, rgba(16,185,129,0.25), rgba(5,150,105,0.1))'
+                ? `rgba(${G.mintRgb},0.14)`
                 : 'rgba(255,255,255,0.04)',
-            color: isCurrent ? '#fbbf24' : isPast ? '#10b981' : '#8a7653',
+            color: isCurrent ? G.gold : isPast ? G.mint : G.sage,
             border: isCurrent
-              ? '1px solid rgba(251,191,36,0.55)'
+              ? `1px solid rgba(${G.goldRgb},0.6)`
               : isPast
-                ? '1px solid rgba(16,185,129,0.4)'
-                : '1px solid rgba(255,255,255,0.06)',
-            textShadow: isCurrent ? '0 0 8px rgba(251,191,36,0.6)' : 'none',
+                ? `1px solid rgba(${G.mintRgb},0.4)`
+                : '1px solid rgba(255,255,255,0.07)',
           }}
         >
           {ROUND_ICONS[roundIndex]} {ROUND_NAMES[roundIndex]}
@@ -228,14 +365,12 @@ const RoundColumn = ({
       <div className="relative" style={{ height: BRACKET_TOTAL_H }}>
         {isEmpty ? (
           <div className="absolute inset-0 flex items-center justify-center">
-            <p className="text-[10px] italic" style={{ color: 'rgba(138,118,83,0.5)' }}>
+            <p className="text-[10px] italic" style={{ color: `rgba(111,138,124,0.7)` }}>
               في انتظار الدور السابق
             </p>
           </div>
         ) : (
           round.matches.map((match, mi) => {
-            const key = `${roundIndex}-${mi}`;
-            const hasVoted = !!votedMatches[key];
             const top = getMatchTop(roundIndex, mi);
             return (
               <div
@@ -245,11 +380,12 @@ const RoundColumn = ({
               >
                 <MatchCard
                   match={match}
-                  roundIndex={roundIndex}
-                  matchIndex={mi}
                   isActive={isCurrent && !match.winner}
-                  hasVoted={hasVoted}
+                  myChoice={getMyChoice(roundIndex, mi, match)}
+                  isTied={isCurrent && isMatchTied(match)}
+                  isAdmin={isAdmin}
                   onVote={(choice) => onVote(roundIndex, mi, choice)}
+                  onBreakTie={(choice) => onBreakTie(roundIndex, mi, choice)}
                 />
               </div>
             );
@@ -264,20 +400,20 @@ const RoundColumn = ({
 const InputsSection = ({ inputs, onInputChange, onRandomize, isAdmin }) => (
   <div className="max-w-3xl mx-auto w-full">
     <div
-      className="rounded-2xl p-5 sm:p-6"
+      className="rounded-3xl p-5 sm:p-6"
       style={{
-        background: 'linear-gradient(145deg, rgba(251,191,36,0.08), rgba(10,7,5,0.5))',
-        backdropFilter: 'blur(18px) saturate(1.4)',
-        WebkitBackdropFilter: 'blur(18px) saturate(1.4)',
-        border: '1.5px solid rgba(251,191,36,0.4)',
-        boxShadow: '0 12px 40px rgba(0,0,0,0.5), inset 0 1px 1px rgba(255,255,255,0.08)',
+        background: `linear-gradient(145deg, rgba(${G.ivoryRgb},0.07), rgba(4,17,12,0.55))`,
+        backdropFilter: 'blur(16px) saturate(1.3)',
+        WebkitBackdropFilter: 'blur(16px) saturate(1.3)',
+        border: `1.5px solid rgba(${G.goldRgb},0.40)`,
+        boxShadow: '0 16px 44px rgba(0,0,0,0.5), inset 0 1px 1px rgba(255,255,255,0.08)',
       }}
     >
       <div className="text-center mb-4">
         <h2
-          className="text-2xl sm:text-3xl font-black mb-1"
+          className="bk-display text-4xl sm:text-5xl mb-1"
           style={{
-            background: 'linear-gradient(135deg, #fbbf24, #fef3c7, #b45309)',
+            background: GOLD_TEXT,
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent',
             backgroundClip: 'text',
@@ -286,7 +422,7 @@ const InputsSection = ({ inputs, onInputChange, onRandomize, isAdmin }) => (
         >
           🏆 اكتب أسماء المتنافسين
         </h2>
-        <p className="text-xs" style={{ color: 'rgba(254,243,199,0.6)' }}>
+        <p className="text-xs" style={{ color: `rgba(${G.ivoryRgb},0.6)` }}>
           16 فريق · خليها فاضية لو عايز أسماء تلقائية
         </p>
       </div>
@@ -295,8 +431,8 @@ const InputsSection = ({ inputs, onInputChange, onRandomize, isAdmin }) => (
         {inputs.map((value, idx) => (
           <div key={idx} className="relative">
             <span
-              className="absolute top-1 right-1.5 text-[9px] font-black px-1 rounded"
-              style={{ color: 'rgba(251,191,36,0.7)', background: 'rgba(0,0,0,0.4)' }}
+              className="absolute top-1 right-1.5 text-[9px] font-black px-1.5 rounded-full"
+              style={{ color: G.gold, background: 'rgba(0,0,0,0.45)' }}
             >
               {idx + 1}
             </span>
@@ -307,12 +443,14 @@ const InputsSection = ({ inputs, onInputChange, onRandomize, isAdmin }) => (
               placeholder={`فريق ${idx + 1}`}
               dir="rtl"
               disabled={!isAdmin}
-              className="w-full rounded-xl px-3 py-2.5 text-sm outline-none transition-all"
+              className="w-full rounded-2xl px-3 py-2.5 text-sm outline-none transition-all"
               style={{
-                background: 'linear-gradient(145deg, rgba(255,255,255,0.06), rgba(0,0,0,0.25))',
-                border: '1px solid rgba(212,175,55,0.28)',
-                color: '#fef3c7',
+                background: `linear-gradient(145deg, rgba(${G.ivoryRgb},0.07), rgba(0,0,0,0.25))`,
+                border: `1px solid rgba(${G.ivoryRgb},0.20)`,
+                color: G.ivory,
               }}
+              onFocus={(e) => (e.target.style.borderColor = G.gold)}
+              onBlur={(e) => (e.target.style.borderColor = `rgba(${G.ivoryRgb},0.20)`)}
             />
           </div>
         ))}
@@ -321,19 +459,19 @@ const InputsSection = ({ inputs, onInputChange, onRandomize, isAdmin }) => (
       {isAdmin && (
         <button
           onClick={onRandomize}
-          className="w-full py-3.5 rounded-xl font-black text-base flex items-center justify-center gap-2 transition-all hover:scale-[1.01]"
+          className="relative w-full py-3.5 rounded-full font-black text-base flex items-center justify-center gap-2 transition-all hover:scale-[1.01]"
           style={{
-            background: 'linear-gradient(135deg, #fbbf24, #b45309)',
-            color: '#1a0f05',
-            boxShadow: '0 10px 28px rgba(251,191,36,0.35), inset 0 1px 1px rgba(255,255,255,0.3)',
+            background: `linear-gradient(180deg, #FFD27A, ${G.gold} 60%, #E8A52E)`,
+            color: G.bg0,
+            boxShadow: `0 12px 30px -10px rgba(${G.goldRgb},0.6), inset 0 1px 1px rgba(255,255,255,0.45)`,
           }}
         >
           <FaRandom /> توزيع عشوائي وابدأ
         </button>
       )}
       {!isAdmin && (
-        <p className="text-center text-sm" style={{ color: 'rgba(254,243,199,0.55)' }}>
-          في انتظار المُيسّر لبدء الدورة...
+        <p className="text-center text-sm" style={{ color: `rgba(${G.ivoryRgb},0.55)` }}>
+          في انتظار الهوست لبدء الدورة...
         </p>
       )}
     </div>
@@ -348,14 +486,14 @@ const WinnerScreen = ({ winner, isAdmin, onReset }) => {
       left: Math.random() * 100,
       delay: Math.random() * 2,
       duration: 3 + Math.random() * 2,
-      color: ['#fbbf24', '#d97706', '#10b981', '#fef3c7', '#dc2626'][i % 5],
+      color: [G.gold, '#FFF3C9', G.mint, G.ivory, G.coral][i % 5],
       size: 6 + Math.random() * 8,
       rotate: Math.random() * 360,
     }))
   , []);
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center overflow-hidden">
+    <div className="fixed inset-0 z-20 flex items-center justify-center overflow-hidden">
       <style>{`
         @keyframes wkFall {
           0%   { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
@@ -373,8 +511,8 @@ const WinnerScreen = ({ winner, isAdmin, onReset }) => {
           100% { transform: scale(1); opacity: 1; letter-spacing: 0.02em; }
         }
         @keyframes wkGlow {
-          0%, 100% { filter: drop-shadow(0 0 20px rgba(251,191,36,0.6)); }
-          50%      { filter: drop-shadow(0 0 60px rgba(251,191,36,1)); }
+          0%, 100% { filter: drop-shadow(0 0 20px rgba(245,185,66,0.6)); }
+          50%      { filter: drop-shadow(0 0 60px rgba(245,185,66,1)); }
         }
         @keyframes wkRing {
           from { transform: scale(0.5) rotate(0deg); opacity: 1; }
@@ -385,6 +523,8 @@ const WinnerScreen = ({ winner, isAdmin, onReset }) => {
           to   { transform: translateY(0); opacity: 1; }
         }
       `}</style>
+
+      <div className="absolute inset-0" style={{ background: `radial-gradient(ellipse at 50% 40%, ${G.bg2} 0%, ${G.bg0} 75%)` }} />
 
       {confetti.map(c => (
         <div key={c.id}
@@ -406,16 +546,14 @@ const WinnerScreen = ({ winner, isAdmin, onReset }) => {
 
       <div
         className="absolute inset-0 pointer-events-none"
-        style={{
-          background: 'radial-gradient(circle at 50% 50%, rgba(251,191,36,0.25) 0%, transparent 55%)',
-        }}
+        style={{ background: `radial-gradient(circle at 50% 50%, rgba(${G.goldRgb},0.22) 0%, transparent 55%)` }}
       />
 
       <div
         className="absolute"
         style={{
           width: 300, height: 300,
-          border: '3px solid rgba(251,191,36,0.6)',
+          border: `3px solid rgba(${G.goldRgb},0.6)`,
           borderRadius: '50%',
           animation: 'wkRing 2s ease-out infinite',
         }}
@@ -426,16 +564,16 @@ const WinnerScreen = ({ winner, isAdmin, onReset }) => {
           className="text-[140px] mb-2 select-none"
           style={{
             animation: 'wkCrownDrop 1.2s cubic-bezier(0.34, 1.56, 0.64, 1) both, wkGlow 2.5s ease-in-out 1.2s infinite',
-            filter: 'drop-shadow(0 8px 20px rgba(251,191,36,0.7))',
+            filter: 'drop-shadow(0 8px 20px rgba(245,185,66,0.7))',
           }}
         >
           👑
         </div>
 
         <p
-          className="text-xl sm:text-2xl font-black mb-3 tracking-widest"
+          className="text-xl sm:text-2xl font-black mb-3"
           style={{
-            color: 'rgba(254,243,199,0.75)',
+            color: `rgba(${G.ivoryRgb},0.8)`,
             animation: 'wkFadeUp 0.6s ease-out 0.8s both',
             letterSpacing: '0.3em',
           }}
@@ -444,15 +582,15 @@ const WinnerScreen = ({ winner, isAdmin, onReset }) => {
         </p>
 
         <h2
-          className="text-5xl sm:text-7xl font-black mb-6 leading-tight"
+          className="bk-display text-6xl sm:text-8xl mb-6 leading-tight"
           style={{
-            background: 'linear-gradient(135deg, #fbbf24 0%, #fef3c7 40%, #d97706 70%, #fbbf24 100%)',
+            background: 'linear-gradient(135deg, #F5B942 0%, #FFF3C9 40%, #C98A12 70%, #F5B942 100%)',
             backgroundSize: '200% 100%',
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent',
             backgroundClip: 'text',
             animation: 'wkNameReveal 1s cubic-bezier(0.34, 1.56, 0.64, 1) 0.9s both, bkShimmer 3s linear 1.5s infinite',
-            filter: 'drop-shadow(0 6px 24px rgba(251,191,36,0.6))',
+            filter: 'drop-shadow(0 6px 24px rgba(245,185,66,0.55))',
           }}
         >
           {winner}
@@ -461,15 +599,15 @@ const WinnerScreen = ({ winner, isAdmin, onReset }) => {
         {isAdmin && (
           <button
             onClick={onReset}
-            className="px-8 py-4 rounded-2xl font-black text-base transition-all hover:scale-105"
+            className="relative px-8 py-4 rounded-full font-black text-base transition-all hover:scale-105"
             style={{
-              background: 'linear-gradient(135deg, #fbbf24, #b45309)',
-              color: '#1a0f05',
-              boxShadow: '0 12px 36px rgba(251,191,36,0.5), inset 0 1px 1px rgba(255,255,255,0.35)',
+              background: `linear-gradient(180deg, #FFD27A, ${G.gold} 60%, #E8A52E)`,
+              color: G.bg0,
+              boxShadow: `0 14px 36px -10px rgba(${G.goldRgb},0.7), inset 0 1px 1px rgba(255,255,255,0.45)`,
               animation: 'wkFadeUp 0.7s ease-out 1.6s both',
             }}
           >
-            <FaRedo className="inline mr-2" /> دورة جديدة
+            <FaRedo className="inline ml-2" /> دورة جديدة
           </button>
         )}
       </div>
@@ -485,18 +623,27 @@ const BracketRound = ({ socket, roomCode, playerId, playerName, isAdmin, players
 
   useEffect(() => {
     if (!socket || !roomCode) return;
-    socket.emit('bracket_init', { roomCode });
+    socket.emit('bracket_init', { roomCode, playerId });
 
     const onState = (state) => {
       setGameState(state);
+      // لو الدورة اتعملها reset (مفيش ماتشات) نمسح اختياراتي القديمة
+      if (!(state?.rounds?.[0]?.matches?.length > 0)) setVotedMatches({});
+    };
+
+    // اختياراتي أنا بس (السيرفر مابيبعتش اختيارات باقي اللاعبين) — بتفضل صح بعد الريفريش
+    const onMyVotes = (map) => {
+      if (map && typeof map === 'object') setVotedMatches((prev) => ({ ...prev, ...map }));
     };
 
     socket.on('bracket_state', onState);
+    socket.on('bracket_my_votes', onMyVotes);
     return () => {
       socket.off('bracket_state', onState);
+      socket.off('bracket_my_votes', onMyVotes);
       socket.emit('bracket_cleanup', { roomCode });
     };
-  }, [socket, roomCode]);
+  }, [socket, roomCode, playerId]);
 
   const handleInputChange = useCallback((index, value) => {
     setInputs(prev => {
@@ -518,29 +665,59 @@ const BracketRound = ({ socket, roomCode, playerId, playerName, isAdmin, players
     setVotedMatches({});
   };
 
+  // ✅ التصويت قابل للتغيير: بنبعت الاختيار الجديد والسيرفر بيستبدل الصوت القديم
   const vote = (roundIndex, matchIndex, choice) => {
     const key = `${roundIndex}-${matchIndex}`;
-    if (votedMatches[key]) return;
+    const m = gameState?.rounds?.[roundIndex]?.matches?.[matchIndex];
+    if (getMyChoice(roundIndex, matchIndex, m) === choice) return;   // نفس الاختيار — مفيش حاجة تتغير
     socket.emit('bracket_vote', {
       roomCode, roundIndex, matchIndex, choice, playerId,
     });
-    setVotedMatches(prev => ({ ...prev, [key]: true }));
+    setVotedMatches(prev => ({ ...prev, [key]: choice }));
+  };
+
+  // اختياري الحالي: من السيرفر لو بيبعته (بيفضل صح بعد الريفريش)، وإلا من الحالة المحلية
+  // بنتأكد إن الاختيار ده لسه فريق من الماتش (عشان ما نعرضش اختيار قديم بعد reset)
+  const getMyChoice = (roundIndex, matchIndex, match) => {
+    if (!match) return null;
+    const c = match.voterChoices?.[playerId] ?? votedMatches[`${roundIndex}-${matchIndex}`] ?? null;
+    return c === match.team1 || c === match.team2 ? c : null;
+  };
+
+  // ✅ حسم التعادل (للأدمن): choice = اسم فريق أو 'random' للقرعة
+  const breakTie = (roundIndex, matchIndex, choice) => {
+    socket.emit('bracket_break_tie', { roomCode, roundIndex, matchIndex, choice });
   };
 
   const nextRound = () => {
     socket.emit('bracket_next_round', { roomCode });
   };
 
+  // ✅ نسحب الشاشة للدور الحالي عشان ماتش التصويت يكون قدام اللاعب
+  const curIdx = gameState?.currentRoundIndex;
+  const hasMatchesFlag = (gameState?.rounds?.[0]?.matches?.length || 0) > 0;
+  useEffect(() => {
+    if (!hasMatchesFlag || curIdx == null || curIdx >= 4) return;
+    const t = setTimeout(() => {
+      document
+        .getElementById(`bk-round-${curIdx}`)
+        ?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }, 350);
+    return () => clearTimeout(t);
+  }, [curIdx, hasMatchesFlag]);
+
   // ===== Render: loading =====
   if (!gameState) {
     return (
       <>
         <style>{AnimCSS}</style>
-        <div className="fixed inset-0 z-[900] flex items-center justify-center"
-          style={{ background: 'radial-gradient(ellipse at 50% 30%, #1a0f05 0%, #0a0705 60%, #000 100%)' }}>
+        <div
+          className="bk-root  fixed inset-0 z-[900] flex items-center justify-center"
+          style={{ background: `radial-gradient(ellipse at 50% 30%, ${G.bg2} 0%, ${G.bg1} 55%, ${G.bg0} 100%)` }}
+        >
           <div className="text-center">
             <div className="text-6xl mb-3">🏆</div>
-            <p className="font-black" style={{ color: '#fbbf24' }}>جاري تجهيز البطولة...</p>
+            <p className="font-black" style={{ color: G.gold }}>جاري تجهيز البطولة...</p>
           </div>
         </div>
       </>
@@ -557,45 +734,56 @@ const BracketRound = ({ socket, roomCode, playerId, playerName, isAdmin, players
       m.winner || (m.voters && m.voters.length >= totalPlayers)
     );
 
+  // ===== التعادل =====
+  // الماتش بيتعتبر متعادل لما كل اللاعبين صوّتوا والنتيجة متساوية ومفيش فايز لسه
+  const isMatchTied = (m) => {
+    if (!m || m.winner) return false;
+    const vts = m.votes || {};
+    const a = vts[m.team1] || 0;
+    const b = vts[m.team2] || 0;
+    const voted = m.voters ? m.voters.length : a + b;
+    return totalPlayers > 0 && voted >= totalPlayers && a === b;
+  };
+  const tiedPending = (currentRound?.matches || []).filter(isMatchTied);
+
+  // ===== شريط الإرشاد =====
+  const openMatches = (currentRound?.matches || []).filter((m) => !m.winner);
+  const myVotedCount = openMatches.filter(
+    (m) => getMyChoice(currentRoundIndex, currentRound.matches.indexOf(m), m)
+  ).length;
+  const remainingToVote = openMatches.length - myVotedCount;
+
   return (
     <>
       <style>{AnimCSS}</style>
       <div
-        className="fixed inset-0 z-[900] flex flex-col text-white overflow-hidden"
+        className="bk-root  fixed inset-0 z-[900] flex flex-col overflow-hidden"
         style={{
-          background: 'radial-gradient(ellipse at 50% -10%, #1f150c 0%, #150d08 40%, #0a0705 100%)',
+          color: G.ivory,
+          background: `radial-gradient(ellipse at 50% -10%, ${G.bg2} 0%, ${G.bg1} 45%, ${G.bg0} 100%)`,
         }}
       >
-        {/* خلفية نقاط ذهبية */}
-        <div
-          className="absolute inset-0 pointer-events-none opacity-[0.14]"
-          style={{
-            backgroundImage: `radial-gradient(circle, rgba(251,191,36,0.9) 1px, transparent 1px),
-                              radial-gradient(circle, rgba(212,175,55,0.5) 1.5px, transparent 1.5px)`,
-            backgroundSize: '48px 48px, 96px 96px',
-            backgroundPosition: '0 0, 24px 24px',
-          }}
-        />
+        <PitchBackground />
 
         {/* ===== Header ===== */}
         <header
           className="relative z-10 flex items-center justify-between px-3 py-2"
           style={{
-            background: 'linear-gradient(90deg, rgba(15,8,6,0.95), rgba(31,21,12,0.7), rgba(15,8,6,0.95))',
-            backdropFilter: 'blur(20px) saturate(1.4)',
-            WebkitBackdropFilter: 'blur(20px) saturate(1.4)',
-            borderBottom: '1px solid rgba(212,175,55,0.3)',
+            background: `linear-gradient(90deg, rgba(4,17,12,0.95), rgba(15,42,30,0.75), rgba(4,17,12,0.95))`,
+            backdropFilter: 'blur(18px) saturate(1.3)',
+            WebkitBackdropFilter: 'blur(18px) saturate(1.3)',
+            borderBottom: `1px solid rgba(${G.goldRgb},0.30)`,
             boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
           }}
         >
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-xl sm:text-2xl" style={{ filter: 'drop-shadow(0 0 8px rgba(251,191,36,0.7))' }}>
+            <span className="text-xl sm:text-2xl" style={{ filter: `drop-shadow(0 0 8px rgba(${G.goldRgb},0.7))` }}>
               🏆
             </span>
             <h1
-              className="font-extrabold text-sm sm:text-lg whitespace-nowrap"
+              className="bk-display text-2xl sm:text-3xl whitespace-nowrap leading-none"
               style={{
-                background: 'linear-gradient(135deg, #fbbf24 0%, #fef3c7 45%, #b45309 100%)',
+                background: GOLD_TEXT,
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
                 backgroundClip: 'text',
@@ -606,11 +794,11 @@ const BracketRound = ({ socket, roomCode, playerId, playerName, isAdmin, players
             </h1>
             {hasMatches && !isFinished && (
               <span
-                className="hidden sm:inline text-[10px] px-2 py-0.5 rounded-full font-black"
+                className="hidden sm:inline text-[10px] px-2.5 py-0.5 rounded-full font-black"
                 style={{
-                  background: 'rgba(251,191,36,0.15)',
-                  color: '#fbbf24',
-                  border: '1px solid rgba(251,191,36,0.4)',
+                  background: `rgba(${G.goldRgb},0.14)`,
+                  color: G.gold,
+                  border: `1px solid rgba(${G.goldRgb},0.4)`,
                 }}
               >
                 {ROUND_NAMES[currentRoundIndex]}
@@ -619,22 +807,32 @@ const BracketRound = ({ socket, roomCode, playerId, playerName, isAdmin, players
           </div>
 
           <div className="flex items-center gap-1.5">
-            {isAdmin && hasMatches && !isFinished && allMatchesVoted && (
+            {isAdmin && hasMatches && !isFinished && allMatchesVoted && tiedPending.length > 0 && (
+              <div
+                role="button"
+                aria-disabled="true"
+                className="relative px-4 h-10 rounded-full font-black text-xs sm:text-sm flex items-center gap-2 select-none cursor-not-allowed"
+                style={{
+                  background: `rgba(${G.coralRgb},0.14)`,
+                  color: G.coral,
+                  border: `1.5px dashed rgba(${G.coralRgb},0.7)`,
+                }}
+              >
+                ⚖️ احسم {tiedPending.length} تعادل الأول
+              </div>
+            )}
+            {isAdmin && hasMatches && !isFinished && allMatchesVoted && tiedPending.length === 0 && (
               <button
                 onClick={nextRound}
-                className="px-4 h-10 rounded-xl font-black text-xs sm:text-sm flex items-center gap-2 transition-all hover:scale-[1.05]"
+                className="relative px-4 h-10 rounded-full font-black text-xs sm:text-sm flex items-center gap-2 transition-all hover:scale-[1.05]"
                 style={{
                   background: currentRoundIndex === 3
-                    ? 'linear-gradient(135deg, #fbbf24, #b45309, #fbbf24)'
-                    : 'linear-gradient(135deg, #10b981, #047857)',
-                  color: currentRoundIndex === 3 ? '#1a0f05' : '#fff',
-                  border: currentRoundIndex === 3
-                    ? '1.5px solid rgba(254,243,199,0.6)'
-                    : '1.5px solid rgba(16,185,129,0.4)',
+                    ? `linear-gradient(180deg, #FFD27A, ${G.gold} 60%, #E8A52E)`
+                    : `linear-gradient(180deg, #7BFAC2, ${G.mint})`,
+                  color: G.bg0,
                   boxShadow: currentRoundIndex === 3
-                    ? '0 8px 28px rgba(251,191,36,0.55), inset 0 1px 1px rgba(255,255,255,0.4)'
-                    : '0 6px 20px rgba(16,185,129,0.45), inset 0 1px 1px rgba(255,255,255,0.25)',
-                  textShadow: currentRoundIndex === 3 ? '0 1px 2px rgba(0,0,0,0.15)' : 'none',
+                    ? `0 8px 26px -6px rgba(${G.goldRgb},0.7), inset 0 1px 1px rgba(255,255,255,0.45)`
+                    : `0 8px 24px -8px rgba(${G.mintRgb},0.7), inset 0 1px 1px rgba(255,255,255,0.45)`,
                   animation: currentRoundIndex === 3 ? 'bkPulseGlow 2s ease-in-out infinite' : 'none',
                 }}
               >
@@ -653,11 +851,11 @@ const BracketRound = ({ socket, roomCode, playerId, playerName, isAdmin, players
               <button
                 onClick={resetBracket}
                 title="إعادة تعيين"
-                className="w-9 h-9 flex items-center justify-center rounded-xl transition-all hover:scale-105"
+                className="relative w-9 h-9 flex items-center justify-center rounded-full transition-all hover:scale-105"
                 style={{
-                  background: 'linear-gradient(145deg, rgba(245,158,11,0.35), rgba(245,158,11,0.1))',
-                  border: '1.5px solid rgba(245,158,11,0.55)',
-                  color: '#fef3c7',
+                  background: `rgba(${G.goldRgb},0.16)`,
+                  border: `1.5px solid rgba(${G.goldRgb},0.55)`,
+                  color: G.gold,
                 }}
               >
                 <FaRedo size={13} />
@@ -666,11 +864,11 @@ const BracketRound = ({ socket, roomCode, playerId, playerName, isAdmin, players
             <button
               onClick={onExit}
               title="خروج"
-              className="w-9 h-9 flex items-center justify-center rounded-xl transition-all hover:scale-105"
+              className="relative w-9 h-9 flex items-center justify-center rounded-full transition-all hover:scale-105"
               style={{
-                background: 'linear-gradient(145deg, rgba(220,38,38,0.35), rgba(220,38,38,0.1))',
-                border: '1.5px solid rgba(220,38,38,0.55)',
-                color: '#fef3c7',
+                background: `rgba(${G.coralRgb},0.16)`,
+                border: `1.5px solid rgba(${G.coralRgb},0.55)`,
+                color: G.coral,
               }}
             >
               <FaSignOutAlt size={13} />
@@ -678,8 +876,36 @@ const BracketRound = ({ socket, roomCode, playerId, playerName, isAdmin, players
           </div>
         </header>
 
+        {/* ===== إرشاد التصويت ===== */}
+        {hasMatches && !isFinished && (
+          <div
+            className="relative z-10 px-3 py-1.5 text-center text-[11px] sm:text-xs font-black flex items-center justify-center gap-2"
+            style={{
+              background:
+                remainingToVote > 0
+                  ? `linear-gradient(90deg, rgba(${G.goldRgb},0.0), rgba(${G.goldRgb},0.16), rgba(${G.goldRgb},0.0))`
+                  : tiedPending.length > 0
+                    ? `linear-gradient(90deg, rgba(${G.coralRgb},0.0), rgba(${G.coralRgb},0.14), rgba(${G.coralRgb},0.0))`
+                    : `linear-gradient(90deg, rgba(${G.mintRgb},0.0), rgba(${G.mintRgb},0.12), rgba(${G.mintRgb},0.0))`,
+              color: remainingToVote > 0 ? G.gold : tiedPending.length > 0 ? G.coral : G.mint,
+            }}
+          >
+            {remainingToVote > 0 ? (
+              <>
+                <span style={{ display: 'inline-block', animation: 'bkPoint 1s ease-in-out infinite' }}>👆</span>
+                اضغط على اسم الفريق اللي عايزه يكمل في كل ماتش مضيء بالدهبي
+                <span style={{ color: `rgba(${G.ivoryRgb},0.7)` }}>· باقي {remainingToVote} بدون صوت</span>
+              </>
+            ) : tiedPending.length > 0 ? (
+              <>⚖️ فيه {tiedPending.length} تعادل — الهوست هيحسمه بالقرعة أو بقراره</>
+            ) : (
+              <>✓ صوّتّ في كل الماتشات — تقدر تغيّر صوتك بالضغط على الفريق التاني لحد ما الهوست ينقل للدور التالي</>
+            )}
+          </div>
+        )}
+
         {/* ===== Main ===== */}
-        <main className="relative z-10 flex-1 overflow-auto p-3 sm:p-5">
+        <main className="relative z-10 flex-1 overflow-auto p-3 sm:p-5 bracket-scroll">
 
           {isFinished && winner ? (
             <WinnerScreen winner={winner} isAdmin={isAdmin} onReset={resetBracket} />
@@ -706,8 +932,11 @@ const BracketRound = ({ socket, roomCode, playerId, playerName, isAdmin, players
                     round={round}
                     roundIndex={ri}
                     currentRoundIndex={currentRoundIndex}
-                    votedMatches={votedMatches}
+                    getMyChoice={getMyChoice}
+                    isMatchTied={isMatchTied}
+                    isAdmin={isAdmin}
                     onVote={vote}
+                    onBreakTie={breakTie}
                   />
                 ))}
 
@@ -715,15 +944,13 @@ const BracketRound = ({ socket, roomCode, playerId, playerName, isAdmin, players
                 <div className="flex flex-col min-w-[180px] flex-1">
                   <div className="text-center mb-3 shrink-0" style={{ height: 30 }}>
                     <div
-                      className="inline-block px-3 py-1 rounded-lg text-[10px] font-black tracking-wider"
+                      className="inline-block px-3.5 py-1 rounded-full text-[10px] font-black tracking-wider"
                       style={{
-                        background: isFinished
-                          ? 'linear-gradient(135deg, rgba(16,185,129,0.35), rgba(5,150,105,0.15))'
-                          : 'rgba(255,255,255,0.04)',
-                        color: isFinished ? '#10b981' : '#8a7653',
+                        background: isFinished ? `rgba(${G.goldRgb},0.22)` : 'rgba(255,255,255,0.04)',
+                        color: isFinished ? G.gold : G.sage,
                         border: isFinished
-                          ? '1px solid rgba(16,185,129,0.55)'
-                          : '1px solid rgba(255,255,255,0.06)',
+                          ? `1px solid rgba(${G.goldRgb},0.6)`
+                          : '1px solid rgba(255,255,255,0.07)',
                       }}
                     >
                       👑 البطل
@@ -746,9 +973,9 @@ const BracketRound = ({ socket, roomCode, playerId, playerName, isAdmin, players
                             👑
                           </div>
                           <p
-                            className="text-xl font-black"
+                            className="bk-display text-3xl"
                             style={{
-                              background: 'linear-gradient(135deg, #fbbf24, #fef3c7)',
+                              background: GOLD_TEXT,
                               WebkitBackgroundClip: 'text',
                               WebkitTextFillColor: 'transparent',
                               backgroundClip: 'text',
@@ -773,16 +1000,20 @@ const BracketRound = ({ socket, roomCode, playerId, playerName, isAdmin, players
           <footer
             className="relative z-10 px-4 py-2 text-center text-[10px] sm:text-xs"
             style={{
-              background: 'linear-gradient(0deg, rgba(15,8,6,0.9), rgba(15,8,6,0.4))',
-              borderTop: '1px solid rgba(212,175,55,0.2)',
-              color: 'rgba(254,243,199,0.55)',
+              background: 'linear-gradient(0deg, rgba(4,17,12,0.92), rgba(4,17,12,0.4))',
+              borderTop: `1px solid rgba(${G.ivoryRgb},0.14)`,
+              color: `rgba(${G.ivoryRgb},0.6)`,
             }}
           >
-            {allMatchesVoted
+            {tiedPending.length > 0
               ? (isAdmin
-                  ? '✅ كل التصويتات خلصت — اضغط على الزر الأخضر'
-                  : 'في انتظار المُيسّر للانتقال للدور التالي...')
-              : `في انتظار التصويت على كل مباريات ${ROUND_NAMES[currentRoundIndex]}...`}
+                  ? '⚖️ فيه تعادل — احسمه من الكارت (قرعة أو اختيارك) وبعدها كمّل'
+                  : '⚖️ فيه تعادل — في انتظار حسم الهوست...')
+              : allMatchesVoted
+                ? (isAdmin
+                    ? '✅ كل التصويتات خلصت — اضغط على الزر الأخضر'
+                    : 'في انتظار الهوست للانتقال للدور التالي...')
+                : `في انتظار التصويت على كل مباريات ${ROUND_NAMES[currentRoundIndex]}...`}
           </footer>
         )}
       </div>

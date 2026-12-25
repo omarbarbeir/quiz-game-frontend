@@ -2,26 +2,46 @@ import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion';
 
 // =====================================================
-// 🎨 Colors
+// 🎨 Design tokens — "شريط تحذير" : أسود صناعي + برتقالي/فيروزي + أصفر ممنوع
+// Palettes: #0B0B0F #14B8A6 #F5B942  +  #5A606B #1C1D20 #FF5F00
 // =====================================================
 const C = {
-  bg0: '#050510',
-  bg1: '#0a0a14',
-  card: '#111122',
-  border: '#1e1e35',
-  red: '#dc2626',
-  redSoft: '#7f1d1d',
-  blue: '#2563eb',
-  blueSoft: '#1e3a8a',
-  green: '#10b981',
-  amber: '#f59e0b',
-  purple: '#a855f7',
-  text: '#e5e7eb',
-  textDim: '#94a3b8',
-  textMuted: '#64748b',
+  bg: '#121316',
+  card: '#1C1D20',
+  card2: '#25272C',
+  steel: '#5A606B',
+  steelLight: '#8E94A0',
+  line: 'rgba(255,255,255,0.08)',
+  text: '#F5F1EA',
+  textDim: '#BDBFC6',
+  orange: '#FF5F00',
+  orangeDeep: '#B84400',
+  teal: '#14B8A6',
+  tealDeep: '#0B7C70',
+  amber: '#F5B942',
+  amberDeep: '#B07F14',
+  // aliases used by game logic
+  red: '#FF5F00',
+  blue: '#14B8A6',
+  green: '#14B8A6',
 };
 
-const TEAM_LABEL = { red: 'الفريق الأحمر', blue: 'الفريق الأزرق' };
+// الفريقين: "red" و "blue" هما المفاتيح اللي السيرفر بيبعتها — بس الشكل برتقالي/فيروزي
+const TEAM_LABEL = { red: 'الفريق البرتقالي', blue: 'الفريق الفيروزي' };
+const TEAM_COLOR = { red: C.orange, blue: C.teal };
+const TEAM_DEEP = { red: C.orangeDeep, blue: C.tealDeep };
+const TEAM_DOT = { red: '🟠', blue: '🟢' };
+const HAZARD = `linear-gradient(90deg, ${C.amber}, ${C.orange})`;
+
+const FontStyle = () => (
+  <style>{`
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&family=Baloo+Bhaijaan+2:wght@500;700;800&display=swap');
+    .tb-root { font-family: 'Cairo', system-ui, sans-serif; }
+    .tb-display { font-family: 'Baloo Bhaijaan 2', 'Cairo', sans-serif; font-weight: 800; letter-spacing: 0; }
+    .taboo-scroll::-webkit-scrollbar { width: 6px; }
+    .taboo-scroll::-webkit-scrollbar-thumb { background: ${C.steel}; border-radius: 8px; }
+  `}</style>
+);
 
 // =====================================================
 // 🔊 Sounds
@@ -67,150 +87,117 @@ function useSoundEffects() {
 }
 
 // =====================================================
-// 🌌 Background
+// 🌌 Background — أسود مسطح + شريط تحذير فوق
 // =====================================================
 const BackgroundFX = () => (
   <div className="pointer-events-none fixed inset-0 overflow-hidden">
-    <div className="absolute inset-0 bg-[#050510]" />
+    <div className="absolute inset-0" style={{ background: C.bg }} />
     <motion.div
-      className="absolute -top-1/4 -left-1/4 w-[70vw] h-[70vw] rounded-full opacity-40 blur-3xl"
-      style={{ background: 'radial-gradient(circle, #dc2626 0%, transparent 65%)' }}
-      animate={{ x: [0, 80, 0], y: [0, 60, 0] }}
-      transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
+      className="absolute -top-1/4 -right-1/4 w-[65vw] h-[65vw] rounded-full blur-3xl"
+      style={{ background: `radial-gradient(circle, ${C.orange}30 0%, transparent 65%)` }}
+      animate={{ x: [0, -60, 0], y: [0, 50, 0] }}
+      transition={{ duration: 24, repeat: Infinity, ease: 'easeInOut' }}
     />
     <motion.div
-      className="absolute -bottom-1/4 -right-1/4 w-[70vw] h-[70vw] rounded-full opacity-40 blur-3xl"
-      style={{ background: 'radial-gradient(circle, #2563eb 0%, transparent 65%)' }}
-      animate={{ x: [0, -80, 0], y: [0, -60, 0] }}
-      transition={{ duration: 26, repeat: Infinity, ease: 'easeInOut' }}
+      className="absolute -bottom-1/4 -left-1/4 w-[65vw] h-[65vw] rounded-full blur-3xl"
+      style={{ background: `radial-gradient(circle, ${C.teal}2B 0%, transparent 65%)` }}
+      animate={{ x: [0, 60, 0], y: [0, -50, 0] }}
+      transition={{ duration: 28, repeat: Infinity, ease: 'easeInOut' }}
     />
-    <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,#050510_95%)]" />
+    <div className="absolute top-0 inset-x-0 h-1" style={{ background: HAZARD }} />
   </div>
 );
 
 // =====================================================
-// 💎 LIQUID GLASS BUTTON
+// 🔘 Button — مسطح بحد سميك وضل صلب
 // =====================================================
-const GlassButton = ({ children, onClick, disabled, variant = 'primary', size = 'md', className = '' }) => {
-  const variants = {
-    primary: { c1: '#22d3ee', c2: '#a855f7', text: '#e0f2fe', glow: '34,211,238' },
-    red:     { c1: '#f87171', c2: '#dc2626', text: '#fee2e2', glow: '248,113,113' },
-    blue:    { c1: '#60a5fa', c2: '#2563eb', text: '#dbeafe', glow: '96,165,250' },
-    success: { c1: '#34d399', c2: '#10b981', text: '#d1fae5', glow: '52,211,153' },
-    amber:   { c1: '#fbbf24', c2: '#f97316', text: '#fef3c7', glow: '251,191,36' },
-    neutral: { c1: '#94a3b8', c2: '#475569', text: '#e2e8f0', glow: '148,163,184' },
-  };
-  const v = variants[variant] || variants.primary;
-  const sizes = {
-    sm: 'px-3 py-1.5 text-xs',
-    md: 'px-5 py-2.5 text-sm',
-    lg: 'px-7 py-3.5 text-base',
-    xl: 'px-10 py-5 text-xl',
-  };
+const BTN = {
+  primary: { from: '#FFCB66', to: '#F5A93A', fg: C.bg, glow: C.amber },
+  amber: { from: '#FFCB66', to: '#F5A93A', fg: C.bg, glow: C.amber },
+  red: { from: '#FF8A4A', to: '#FF5F00', fg: C.bg, glow: C.orange },
+  blue: { from: '#3DD9C6', to: '#14B8A6', fg: C.bg, glow: C.teal },
+  success: { from: '#3DD9C6', to: '#14B8A6', fg: C.bg, glow: C.teal },
+  neutral: { from: 'rgba(255,255,255,0.12)', to: 'rgba(255,255,255,0.07)', fg: C.text, glow: null },
+};
+const SIZES = {
+  sm: 'px-4 py-2 text-xs',
+  md: 'px-6 py-2.5 text-sm',
+  lg: 'px-8 py-3.5 text-base',
+  xl: 'px-10 py-5 text-xl',
+};
 
+// الزرار المقفول: عنصر عادي (مش <button disabled>) عشان مفيش CSS عام يخفيه،
+// وبلون صلب واضح دايمًا — باين من غير ما حد يقف عليه.
+const LockedButton = ({ children, size = 'md', className = '' }) => (
+  <div
+    role="button"
+    aria-disabled="true"
+    tabIndex={-1}
+    className={`relative font-extrabold rounded-full select-none cursor-not-allowed ${SIZES[size]} ${className}`}
+    style={{
+      display: 'block',
+      opacity: 1,
+      visibility: 'visible',
+      background: '#33353B',
+      color: '#D5D7DD',
+      border: '1.5px dashed #7A808C',
+      textAlign: 'center',
+    }}
+  >
+    <span className="flex items-center justify-center gap-2">
+      <span aria-hidden>🔒</span>
+      {children}
+    </span>
+  </div>
+);
+
+const GlassButton = ({ children, onClick, disabled, variant = 'primary', size = 'md', className = '' }) => {
+  const v = BTN[variant] || BTN.primary;
+  if (disabled) return <LockedButton size={size} className={className}>{children}</LockedButton>;
+  // الزرار المقفول لسه باين وواضح — بس مش بيتضغط
+  const style = disabled
+    ? {
+        background: 'rgba(255,255,255,0.06)',
+        color: C.steelLight,
+        border: '1.5px dashed rgba(255,255,255,0.25)',
+      }
+    : {
+        background: `linear-gradient(180deg, ${v.from}, ${v.to})`,
+        color: v.fg,
+        border: v.glow ? 'none' : `1px solid ${C.line}`,
+        boxShadow: v.glow
+          ? `0 10px 24px -10px ${v.glow}, inset 0 1px 0 rgba(255,255,255,0.35)`
+          : 'inset 0 1px 0 rgba(255,255,255,0.08)',
+      };
   return (
     <motion.button
-      whileHover={!disabled ? { scale: 1.02, y: -1 } : {}}
-      whileTap={!disabled ? { scale: 0.97 } : {}}
-      onClick={onClick}
+      whileHover={!disabled ? { y: -2, scale: 1.02 } : {}}
+      whileTap={!disabled ? { scale: 0.96 } : {}}
+      onClick={disabled ? undefined : onClick}
       disabled={disabled}
-      className={`relative group ${disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'} ${className}`}
-      style={{
-        filter: !disabled ? `drop-shadow(0 4px 12px rgba(${v.glow}, 0.15))` : 'none',
-      }}
+      className={`relative font-extrabold rounded-full ${SIZES[size]} ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'} ${className}`}
+      style={style}
     >
-      <span className="absolute inset-0 rounded-xl overflow-hidden p-[1px]">
-        <motion.span
-          className="absolute inset-[-150%]"
-          style={{
-            background: `conic-gradient(from 0deg,
-              transparent 0%,
-              ${v.c1}80 20%,
-              transparent 35%,
-              transparent 65%,
-              ${v.c2}80 80%,
-              transparent 100%)`,
-          }}
-          animate={{ rotate: 360 }}
-          transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
-        />
-        <span
-          className="absolute inset-[1px] rounded-xl"
-          style={{
-            background: `linear-gradient(145deg,
-              rgba(255,255,255,0.08),
-              rgba(255,255,255,0.02) 40%,
-              rgba(0,0,0,0.15))`,
-            backdropFilter: 'blur(20px) saturate(150%)',
-            WebkitBackdropFilter: 'blur(20px) saturate(150%)',
-          }}
-        />
-      </span>
-
-      <span
-        className={`relative block rounded-xl ${sizes[size]} font-bold transition-colors duration-300`}
-        style={{
-          color: v.text,
-          background: `linear-gradient(180deg,
-            rgba(255,255,255,0.06) 0%,
-            rgba(255,255,255,0.02) 100%)`,
-        }}
-      >
-        <span
-          className="pointer-events-none absolute inset-x-0 top-0 h-px"
-          style={{
-            background: `linear-gradient(90deg,
-              transparent,
-              rgba(255,255,255,0.4) 50%,
-              transparent)`,
-          }}
-        />
-        <span
-          className="pointer-events-none absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-          style={{
-            background: `radial-gradient(ellipse at center,
-              rgba(${v.glow}, 0.15) 0%,
-              transparent 70%)`,
-          }}
-        />
-        <span className="relative flex items-center justify-center gap-2">{children}</span>
-      </span>
+      <span className="flex items-center justify-center gap-2">{children}</span>
     </motion.button>
   );
 };
 
 // =====================================================
-// 🪟 LIQUID GLASS CARD
+// 🪧 Card — لوحة معدنية: حد + ضل صلب بلون التركيز
 // =====================================================
 const GlassCard = ({ children, className = '', accent = null }) => (
   <div
-    className={`relative rounded-2xl overflow-hidden ${className}`}
+    className={`relative rounded-3xl ${className}`}
     style={{
-      background: `linear-gradient(145deg,
-        rgba(255,255,255,0.04),
-        rgba(255,255,255,0.01) 50%,
-        rgba(0,0,0,0.15))`,
-      backdropFilter: 'blur(16px) saturate(160%)',
-      WebkitBackdropFilter: 'blur(16px) saturate(160%)',
-      border: `1.5px solid ${accent ? accent + '40' : 'rgba(255,255,255,0.08)'}`,
+      background: `linear-gradient(180deg, ${C.card2}CC, ${C.card} 45%)`,
+      border: `1px solid ${accent ? accent + '55' : C.line}`,
       boxShadow: accent
-        ? `0 8px 28px -8px ${accent}55, inset 0 0 24px ${accent}12, inset 0 1px 0 rgba(255,255,255,0.15)`
-        : `0 8px 28px -8px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1)`,
+        ? `0 18px 40px -24px ${accent}, inset 0 1px 0 rgba(255,255,255,0.05)`
+        : '0 18px 40px -26px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.05)',
     }}
   >
-    <span
-      className="pointer-events-none absolute inset-x-3 top-0 h-px"
-      style={{
-        background: `linear-gradient(90deg, transparent, rgba(255,255,255,0.5) 50%, transparent)`,
-      }}
-    />
-    <span
-      className="pointer-events-none absolute inset-0 rounded-2xl"
-      style={{
-        background: `radial-gradient(ellipse at 50% 0%, rgba(255,255,255,0.06) 0%, transparent 60%)`,
-      }}
-    />
-    <div className="relative">{children}</div>
+    {children}
   </div>
 );
 
@@ -218,8 +205,8 @@ const GlassCard = ({ children, className = '', accent = null }) => (
 // 🎊 Confetti
 // =====================================================
 const Confetti = () => {
-  const colors = ['#22d3ee', '#a855f7', '#ec4899', '#fbbf24', '#10b981', '#dc2626', '#2563eb'];
-  const pieces = Array.from({ length: 80 });
+  const colors = [C.orange, C.teal, C.amber, C.text, C.steel];
+  const pieces = Array.from({ length: 70 });
   return (
     <div className="pointer-events-none fixed inset-0 overflow-hidden z-20">
       {pieces.map((_, i) => {
@@ -229,11 +216,14 @@ const Confetti = () => {
         const c = colors[Math.floor(Math.random() * colors.length)];
         const s = 6 + Math.random() * 8;
         return (
-          <motion.div key={i} className="absolute rounded-sm"
+          <motion.div
+            key={i}
+            className="absolute rounded-sm"
             style={{ left: `${left}%`, top: '-5%', width: s, height: s * 1.8, background: c }}
             initial={{ y: 0, rotate: 0, opacity: 1 }}
             animate={{ y: '110vh', rotate: 900 + Math.random() * 720, opacity: [1, 1, 1, 0] }}
-            transition={{ duration: dur, delay, ease: 'easeIn', repeat: Infinity, repeatDelay: Math.random() * 2 }} />
+            transition={{ duration: dur, delay, ease: 'easeIn', repeat: Infinity, repeatDelay: Math.random() * 2 }}
+          />
         );
       })}
     </div>
@@ -241,23 +231,34 @@ const Confetti = () => {
 };
 
 // =====================================================
-// ⏱️ Countdown Ring
+// ⏱️ Countdown Ring — حلقة مسطحة بدون توهج
 // =====================================================
-const CountdownRing = ({ value, total, size = 140, color = '#22d3ee', label }) => {
+const CountdownRing = ({ value, total, size = 140, color = C.amber, label }) => {
   const radius = (size - 14) / 2;
   const circ = 2 * Math.PI * radius;
   const p = total > 0 ? Math.max(0, Math.min(1, value / total)) : 0;
   return (
     <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="absolute -rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={radius} stroke="rgba(255,255,255,0.08)" strokeWidth="4" fill="none" />
-        <circle cx={size / 2} cy={size / 2} r={radius} stroke={color} strokeWidth="4" fill="none"
-          strokeDasharray={circ} strokeDashoffset={circ * (1 - p)} strokeLinecap="round"
-          style={{ transition: 'stroke-dashoffset 0.15s linear', filter: `drop-shadow(0 0 10px ${color})` }} />
+        <circle cx={size / 2} cy={size / 2} r={radius} stroke={C.card2} strokeWidth="8" fill="none" />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke={color}
+          strokeWidth="8"
+          fill="none"
+          strokeDasharray={circ}
+          strokeDashoffset={circ * (1 - p)}
+          strokeLinecap="butt"
+          style={{ transition: 'stroke-dashoffset 0.15s linear' }}
+        />
       </svg>
       <div className="relative text-center">
-        <div className="text-3xl font-black tabular-nums" style={{ color }}>{Math.ceil(value)}</div>
-        {label && <div className="text-[10px] text-slate-400 uppercase tracking-widest mt-0.5">{label}</div>}
+        <div className="tb-display font-black tabular-nums" style={{ color, fontSize: size * 0.34, lineHeight: 1 }}>
+          {Math.ceil(value)}
+        </div>
+        {label && <div className="text-[10px] mt-0.5" style={{ color: C.steelLight }}>{label}</div>}
       </div>
     </div>
   );
@@ -266,6 +267,19 @@ const CountdownRing = ({ value, total, size = 140, color = '#22d3ee', label }) =
 // =====================================================
 // 📖 Rules Modal
 // =====================================================
+const Block = ({ title, color = C.amber, children }) => (
+  <div>
+    <h3 className="tb-display text-xl mb-2" style={{ color }}>{title}</h3>
+    {children}
+  </div>
+);
+
+const Box = ({ color = C.steel, children }) => (
+  <div className="p-3 rounded-2xl" style={{ background: C.card2, borderRight: `5px solid ${color}` }}>
+    {children}
+  </div>
+);
+
 const RulesModal = ({ open, onClose }) => (
   <AnimatePresence>
     {open && (
@@ -273,184 +287,150 @@ const RulesModal = ({ open, onClose }) => (
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[70] bg-black/85 backdrop-blur-md flex items-start justify-center p-4 overflow-y-auto taboo-scroll"
+        className="fixed inset-0 z-[70] bg-black/85 flex items-start justify-center p-4 overflow-y-auto taboo-scroll"
         onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       >
         <motion.div
-          initial={{ y: -40, opacity: 0, scale: 0.95 }}
-          animate={{ y: 0, opacity: 1, scale: 1 }}
-          exit={{ y: -40, opacity: 0, scale: 0.95 }}
-          transition={{ type: 'spring', stiffness: 200, damping: 22 }}
+          initial={{ y: -40, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: -40, opacity: 0 }}
+          transition={{ type: 'spring', stiffness: 220, damping: 24 }}
           className="my-8 w-full max-w-2xl"
         >
-          <GlassCard accent={C.amber} className="p-0">
-            <div
-              className="px-6 py-4 border-b flex items-center justify-between"
-              style={{ borderColor: C.border, background: `linear-gradient(90deg, ${C.amber}10, transparent)` }}
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg flex items-center justify-center"
-                  style={{ background: `${C.amber}20`, border: `1px solid ${C.amber}50` }}>
-                  <span className="text-xl">📖</span>
-                </div>
-                <div>
-                  <p className="text-[10px] uppercase tracking-[0.3em]" style={{ color: C.amber }}>
-                    HOW TO PLAY
-                  </p>
-                  <h2 className="text-xl font-black text-white">قواعد الكلمات الممنوعة</h2>
-                </div>
+          <GlassCard accent={C.amber} className="overflow-hidden">
+            <div className="h-2.5" style={{ background: HAZARD }} />
+            <div className="px-6 py-4 flex items-center justify-between" style={{ borderBottom: `1px solid ${C.line}` }}>
+              <div>
+                <p className="text-[10px]" style={{ color: C.amber }}>HOW TO PLAY</p>
+                <h2 className="tb-display text-3xl">قواعد الكلمات الممنوعة</h2>
               </div>
-              <button onClick={onClose} className="text-slate-400 hover:text-white text-2xl leading-none">×</button>
+              <button onClick={onClose} className="text-3xl leading-none" style={{ color: C.textDim }}>×</button>
             </div>
 
-            <div className="taboo-scroll p-5 max-h-[75vh] overflow-y-auto space-y-5 text-sm leading-relaxed">
-
-              <div>
-                <h3 className="font-black text-lg mb-2 flex items-center gap-2" style={{ color: C.amber }}>
-                  🎯 الفكرة
-                </h3>
-                <p className="text-slate-300">
-                  لعبة فريقين. كل دور، <strong className="text-white">راوي</strong> من فريق يشوف كلمة + 5 كلمات <strong className="text-red-300">ممنوعة</strong>،
+            <div className="taboo-scroll p-5 max-h-[70vh] overflow-y-auto space-y-5 text-sm leading-relaxed">
+              <Block title="🎯 الفكرة">
+                <p style={{ color: C.textDim }}>
+                  لعبة فريقين. كل دور، <strong style={{ color: C.text }}>راوي</strong> من فريق يشوف كلمة + 5 كلمات{' '}
+                  <strong style={{ color: C.amber }}>ممنوعة</strong>،
                   ومحتاج يوصّف الكلمة لفريقه بدون ما يستخدم أي كلمة من الممنوعات.
                   فريقه لازم يخمن الكلمة الصح.
                 </p>
-              </div>
+              </Block>
 
-              <div>
-                <h3 className="font-black text-lg mb-2 flex items-center gap-2 " style={{ color: C.amber }}>
-                  🎲 الجولات والبطاقات
-                </h3>
-                <p className="text-slate-300 mb-3">
-                  اللعبة عبارة عن <strong className="text-white">6 أدوار</strong> — كل مستوى عنده عدد بطاقات مختلف:
+              <Block title="🎲 الجولات والبطاقات">
+                <p className="mb-3" style={{ color: C.textDim }}>
+                  اللعبة عبارة عن <strong style={{ color: C.text }}>6 أدوار</strong> — كل مستوى عنده عدد بطاقات مختلف:
                 </p>
                 <div className="space-y-2">
                   {[
-                    { label: 'الدور 1', team: '🔴 أحمر', diff: '🟢 سهل', cards: 6, color: C.red },
-                    { label: 'الدور 2', team: '🔵 أزرق', diff: '🟢 سهل', cards: 6, color: C.blue },
-                    { label: 'الدور 3', team: '🔴 أحمر', diff: '🟡 متوسط', cards: 4, color: C.red },
-                    { label: 'الدور 4', team: '🔵 أزرق', diff: '🟡 متوسط', cards: 4, color: C.blue },
-                    { label: 'الدور 5', team: '🔴 أحمر', diff: '🔴 صعب', cards: 3, color: C.red },
-                    { label: 'الدور 6', team: '🔵 أزرق', diff: '🔴 صعب', cards: 3, color: C.blue },
+                    { label: 'الدور 1', team: 'red', diff: 'سهل', bars: 1, cards: 6 },
+                    { label: 'الدور 2', team: 'blue', diff: 'سهل', bars: 1, cards: 6 },
+                    { label: 'الدور 3', team: 'red', diff: 'متوسط', bars: 2, cards: 4 },
+                    { label: 'الدور 4', team: 'blue', diff: 'متوسط', bars: 2, cards: 4 },
+                    { label: 'الدور 5', team: 'red', diff: 'صعب', bars: 3, cards: 3 },
+                    { label: 'الدور 6', team: 'blue', diff: 'صعب', bars: 3, cards: 3 },
                   ].map((t, i) => (
-                    <div key={i} className="flex items-center gap-3 p-2 rounded-lg"
-                      style={{ background: `${t.color}10`, border: `1px solid ${t.color}30` }}>
-                      <span className="text-xs font-bold" style={{ color: t.color }}>{t.label}</span>
-                      <span className="text-xs text-slate-300">{t.team}</span>
+                    <div
+                      key={i}
+                      className="flex items-center gap-3 p-2 rounded-2xl"
+                      style={{ background: C.card2, borderRight: `5px solid ${TEAM_COLOR[t.team]}` }}
+                    >
+                      <span className="text-xs font-black" style={{ color: TEAM_COLOR[t.team] }}>{t.label}</span>
+                      <span className="text-xs" style={{ color: C.textDim }}>{TEAM_DOT[t.team]} {TEAM_LABEL[t.team].replace('الفريق ', '')}</span>
+                      <DiffBars level={t.bars} />
                       <span className="text-xs">{t.diff}</span>
-                      <span className="text-xs ml-auto text-white font-bold">{t.cards} بطاقات</span>
+                      <span className="text-xs mr-auto font-black">{t.cards} بطاقات</span>
                     </div>
                   ))}
                 </div>
-
-                <div className="mt-3 p-3 rounded-lg" style={{ background: `${C.amber}10`, border: `1px solid ${C.amber}40` }}>
-                  <p className="text-xs text-slate-300">
-                    <strong className="text-amber-300">💡 المجموع:</strong> 13 بطاقة لكل فريق = <strong className="text-white">26 نقطة max</strong> في اللعبة كلها
-                  </p>
+                <div className="mt-3">
+                  <Box color={C.amber}>
+                    <p className="text-xs" style={{ color: C.textDim }}>
+                      <strong style={{ color: C.amber }}>💡 المجموع:</strong> 13 بطاقة لكل فريق = <strong style={{ color: C.text }}>26 نقطة max</strong> في اللعبة كلها
+                    </p>
+                  </Box>
                 </div>
-
-                <p className="text-xs text-slate-400 mt-2">
-                  كل دور = <strong className="text-white">60 ثانية</strong> أو لحد ما البطاقات تخلص.
+                <p className="text-xs mt-2" style={{ color: C.steelLight }}>
+                  كل دور = <strong style={{ color: C.text }}>60 ثانية</strong> أو لحد ما البطاقات تخلص.
                   الراوي بيتغير عشوائي كل دور.
                 </p>
-              </div>
+              </Block>
 
-              <div>
-                <h3 className="font-black text-lg mb-2 flex items-center gap-2" style={{ color: C.amber }}>
-                  👤 الأدوار
-                </h3>
+              <Block title="👤 الأدوار">
                 <div className="space-y-2">
-                  <div className="p-3 rounded-lg" style={{ background: `${C.amber}10`, border: `1px solid ${C.amber}40` }}>
-                    <p className="font-bold text-amber-300 mb-1">🎙️ الراوي</p>
-                    <p className="text-slate-300 text-xs">
+                  <Box color={C.amber}>
+                    <p className="font-black mb-1" style={{ color: C.amber }}>🎙️ الراوي</p>
+                    <p className="text-xs" style={{ color: C.textDim }}>
                       يشوف البطاقة (الكلمة + الممنوعات). بيكتب تلميحات في شات فريقه. مش بيقول الكلمة نفسها.
                       بيدوس "✅ صح" لما فريقه يخمن صح.
                     </p>
-                  </div>
-                  <div className="p-3 rounded-lg" style={{ background: `rgba(255,255,255,0.03)`, border: `1px solid ${C.border}` }}>
-                    <p className="font-bold text-white mb-1">🕵️ الفريق</p>
-                    <p className="text-slate-300 text-xs">
+                  </Box>
+                  <Box>
+                    <p className="font-black mb-1">🕵️ الفريق</p>
+                    <p className="text-xs" style={{ color: C.textDim }}>
                       بيشوف تلميحات الراوي في شات الفريق، ويحاول يخمن الكلمة.
                     </p>
-                  </div>
-                  <div className="p-3 rounded-lg" style={{ background: `${C.red}10`, border: `1px solid ${C.red}40` }}>
-                    <p className="font-bold text-red-300 mb-1">🚨 الفريق الخصم</p>
-                    <p className="text-slate-300 text-xs">
+                  </Box>
+                  <Box color={C.orange}>
+                    <p className="font-black mb-1" style={{ color: C.orange }}>🚨 الفريق الخصم</p>
+                    <p className="text-xs" style={{ color: C.textDim }}>
                       بيراقب. لو الراوي قال كلمة من الممنوعات، يدوس زرار "🚨 غشاش"
                       → الفريق الراوي يخسر نقطة، والدور يروح للخصم فورًا.
                     </p>
-                  </div>
+                  </Box>
                 </div>
-              </div>
+              </Block>
 
-              <div>
-                <h3 className="font-black text-lg mb-2 flex items-center gap-2" style={{ color: C.amber }}>
-                  🎮 طريقة اللعب
-                </h3>
-                <ol className="space-y-2 list-decimal list-inside marker:text-amber-400">
-                  <li className="text-slate-300">الراوي يقرأ الكلمة والممنوعات <strong className="text-white">على شاشته فقط</strong></li>
-                  <li className="text-slate-300">يكتب تلميح في <strong className="text-white">شات فريقه</strong> (قناة الفريق)</li>
-                  <li className="text-slate-300">الفريق يقرأ ويخمن في نفس الشات</li>
-                  <li className="text-slate-300">لما حد يقول الكلمة الصح → الراوي يدوس <strong className="text-emerald-400">✅ صح</strong> → نقطة للفريق + بطاقة جديدة</li>
-                  <li className="text-slate-300">لو البطاقة صعبة → الراوي يدوس <strong className="text-amber-400">⏭️ Pass</strong> (2 بس في الدور) → بطاقة جديدة</li>
-                  <li className="text-slate-300">لو قال كلمة ممنوعة → أي حد من الخصم يدوس <strong className="text-red-400">🚨 غشاش</strong></li>
+              <Block title="🎮 طريقة اللعب">
+                <ol className="space-y-2 list-decimal list-inside" style={{ color: C.textDim }}>
+                  <li>الراوي يقرأ الكلمة والممنوعات <strong style={{ color: C.text }}>على شاشته فقط</strong></li>
+                  <li>يكتب تلميح في <strong style={{ color: C.text }}>شات فريقه</strong> (قناة الفريق)</li>
+                  <li>الفريق يقرأ ويخمن في نفس الشات</li>
+                  <li>لما حد يقول الكلمة الصح → الراوي يدوس <strong style={{ color: C.teal }}>✅ صح</strong> → نقطة للفريق + بطاقة جديدة</li>
+                  <li>لو البطاقة صعبة → الراوي يدوس <strong style={{ color: C.amber }}>⏭️ Pass</strong> (2 بس في الدور) → بطاقة جديدة</li>
+                  <li>لو قال كلمة ممنوعة → أي حد من الخصم يدوس <strong style={{ color: C.orange }}>🚨 غشاش</strong></li>
                 </ol>
-              </div>
+              </Block>
 
-              <div>
-                <h3 className="font-black text-lg mb-2 flex items-center gap-2" style={{ color: C.red }}>
-                  ⚠️ ممنوع في التلميح
-                </h3>
-                <ul className="space-y-1 text-slate-300">
+              <Block title="⚠️ ممنوع في التلميح" color={C.orange}>
+                <ul className="space-y-1" style={{ color: C.textDim }}>
                   <li>❌ إنك تستخدم أي كلمة من قائمة الممنوعات الخمسة</li>
                   <li>❌ إنك تقول الكلمة نفسها</li>
                   <li>❌ إنك تستخدم جزء من الكلمة</li>
                   <li>❌ إنك تستخدم لغة تانية (إنجليزي)</li>
                   <li>❌ إنك تكتب حروف أو أرقام تشير للكلمة</li>
                 </ul>
-              </div>
+              </Block>
 
-              <div>
-                <h3 className="font-black text-lg mb-2 flex items-center gap-2" style={{ color: C.amber }}>
-                  💡 مثال
-                </h3>
-                <div className="p-4 rounded-xl" style={{ background: 'rgba(255,255,255,0.03)', border: `1px solid ${C.border}` }}>
+              <Block title="💡 مثال">
+                <div className="p-4 rounded-2xl" style={{ background: C.card2 }}>
                   <div className="text-center mb-3">
-                    <p className="text-xs text-slate-500 mb-1">البطاقة</p>
-                    <p className="text-2xl font-black text-white mb-2">🚗 عربية</p>
+                    <p className="text-xs mb-1" style={{ color: C.steelLight }}>البطاقة</p>
+                    <p className="tb-display text-4xl mb-2">🚗 عربية</p>
                     <div className="flex flex-wrap gap-1.5 justify-center">
                       {['عجلة', 'طريق', 'سواقة', 'بنزين', 'مواصلات'].map((f, i) => (
-                        <span key={i} className="text-[10px] px-2 py-0.5 rounded-full"
-                          style={{ background: `${C.red}20`, color: '#fca5a5', border: `1px solid ${C.red}40` }}>
+                        <span key={i} className="text-[11px] font-black px-2 py-0.5 rounded-full" style={{ background: C.amber, color: C.bg }}>
                           ✗ {f}
                         </span>
                       ))}
                     </div>
                   </div>
                   <div className="space-y-2 text-xs">
-                    <p className="text-red-300">
-                      ❌ "حاجة بتمشي على 4 عجلات على الطريق" (استخدم "عجلة" و"طريق")
-                    </p>
-                    <p className="text-emerald-300">
-                      ✅ "حاجة بتنقل الناس من مكان لمكان، وفي منها أنواع كتير، وفي منها تكسي وأتوبيس"
-                    </p>
+                    <p style={{ color: C.orange }}>❌ "حاجة بتمشي على 4 عجلات على الطريق" (استخدم "عجلة" و"طريق")</p>
+                    <p style={{ color: C.teal }}>✅ "حاجة بتنقل الناس من مكان لمكان، وفي منها أنواع كتير، وفي منها تكسي وأتوبيس"</p>
                   </div>
                 </div>
-              </div>
+              </Block>
 
-              <div>
-                <h3 className="font-black text-lg mb-2 flex items-center gap-2" style={{ color: '#10b981' }}>
-                  🏆 الفوز
-                </h3>
-                <p className="text-slate-300">
-                  بعد الـ 6 أدوار، <strong className="text-white">الفريق اللي عنده أعلى مجموع نقاط</strong> يكسب.
+              <Block title="🏆 الفوز" color={C.teal}>
+                <p style={{ color: C.textDim }}>
+                  بعد الـ 6 أدوار، <strong style={{ color: C.text }}>الفريق اللي عنده أعلى مجموع نقاط</strong> يكسب.
                   لو الفريقين تعادلوا → تعادل.
                 </p>
-              </div>
-
+              </Block>
             </div>
 
-            <div className="px-6 py-4 border-t flex justify-center"
-              style={{ borderColor: C.border, background: C.bg1 }}>
+            <div className="px-6 py-4 flex justify-center" style={{ borderTop: `1px solid ${C.line}`, background: C.bg }}>
               <GlassButton variant="amber" onClick={onClose}>✅ فهمت، يلا نبدأ</GlassButton>
             </div>
           </GlassCard>
@@ -458,6 +438,15 @@ const RulesModal = ({ open, onClose }) => (
       </motion.div>
     )}
   </AnimatePresence>
+);
+
+// مؤشر الصعوبة: 1-3 شرايح
+const DiffBars = ({ level, color = C.amber }) => (
+  <span className="inline-flex items-end gap-0.5" aria-hidden>
+    {[1, 2, 3].map((n) => (
+      <span key={n} style={{ width: 5, height: 5 + n * 4, borderRadius: 3, background: n <= level ? color : C.steel }} />
+    ))}
+  </span>
 );
 
 // =====================================================
@@ -482,14 +471,12 @@ const ChatPanel = ({ chat, onSend, me, players, isMobileOpen, onClose }) => {
     }
   }, [chat?.length, channel]);
 
-  const filteredChat = useMemo(() => {
-    return (chat || []).filter((m) => m.channel === channel);
-  }, [chat, channel]);
+  const filteredChat = useMemo(() => (chat || []).filter((m) => m.channel === channel), [chat, channel]);
 
   const channels = [
-    { id: 'general', label: '📢 عام', color: '#94a3b8' },
-    ...(myTeam === 'red' || isAdmin ? [{ id: 'red', label: '🔴 أحمر', color: C.red }] : []),
-    ...(myTeam === 'blue' || isAdmin ? [{ id: 'blue', label: '🔵 أزرق', color: C.blue }] : []),
+    { id: 'general', label: '📢 عام', color: C.amber },
+    ...(myTeam === 'red' || isAdmin ? [{ id: 'red', label: '🟠 برتقالي', color: C.orange }] : []),
+    ...(myTeam === 'blue' || isAdmin ? [{ id: 'blue', label: '🟢 فيروزي', color: C.teal }] : []),
   ];
 
   const handleSend = () => {
@@ -509,41 +496,35 @@ const ChatPanel = ({ chat, onSend, me, players, isMobileOpen, onClose }) => {
 
   return (
     <>
-      {isMobileOpen && (
-        <div className="fixed inset-0 bg-black/60 z-40 lg:hidden" onClick={onClose} />
-      )}
+      {isMobileOpen && <div className="fixed inset-0 bg-black/70 z-40 lg:hidden" onClick={onClose} />}
 
-      <div className={`
-        fixed lg:relative
-        inset-y-0 left-0
-        w-80 max-w-[85vw]
-        lg:w-80 lg:max-w-none
-        z-50 lg:z-auto
-        transition-transform duration-300
-        ${isMobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
-        h-full
-        flex flex-col
-      `}>
-        <GlassCard className="h-full flex flex-col rounded-none lg:rounded-2xl">
-          <div className="flex items-center justify-between p-3 border-b" style={{ borderColor: C.border }}>
+      <div
+        className={`
+          fixed lg:relative inset-y-0 left-0 w-80 max-w-[85vw] lg:w-80 lg:max-w-none
+          z-50 lg:z-auto transition-transform duration-300
+          ${isMobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+          h-full flex flex-col
+        `}
+      >
+        <GlassCard className="h-full flex flex-col rounded-none lg:rounded-2xl overflow-hidden">
+          <div className="flex items-center justify-between p-3" style={{ background: C.amber, color: C.bg }}>
             <div className="flex items-center gap-2">
               <span className="text-lg">💬</span>
-              <span className="font-bold">الشات</span>
+              <span className="tb-display text-xl">الشات</span>
             </div>
-            <button onClick={onClose} className="lg:hidden text-slate-400 hover:text-white text-2xl leading-none">×</button>
+            <button onClick={onClose} className="lg:hidden text-2xl leading-none">×</button>
           </div>
 
-          <div className="flex gap-1 p-2 border-b" style={{ borderColor: C.border }}>
+          <div className="flex gap-1 p-2" style={{ borderBottom: `1px solid ${C.line}` }}>
             {channels.map((ch) => (
               <button
                 key={ch.id}
                 onClick={() => setChannel(ch.id)}
-                className={`flex-1 px-2 py-1.5 rounded-lg text-xs font-bold transition ${
-                  channel === ch.id ? 'text-white' : 'text-slate-400 hover:text-white'
-                }`}
+                className="flex-1 px-2 py-1.5 text-xs font-black transition rounded-full"
                 style={{
-                  background: channel === ch.id ? `${ch.color}25` : 'transparent',
-                  border: channel === ch.id ? `1px solid ${ch.color}80` : '1px solid transparent',
+                  background: channel === ch.id ? ch.color : 'transparent',
+                  color: channel === ch.id ? C.bg : C.textDim,
+                  border: `2px solid ${channel === ch.id ? ch.color : C.line}`,
                 }}
               >
                 {ch.label}
@@ -553,33 +534,33 @@ const ChatPanel = ({ chat, onSend, me, players, isMobileOpen, onClose }) => {
 
           <div ref={scrollRef} className="taboo-scroll flex-1 overflow-y-auto p-3 space-y-2 min-h-0">
             {filteredChat.length === 0 && (
-              <p className="text-center text-xs text-slate-600 italic py-6">مفيش رسايل لسه</p>
+              <p className="text-center text-xs italic py-6" style={{ color: C.steel }}>مفيش رسايل لسه</p>
             )}
             {filteredChat.map((m) => {
               const isMe = m.playerId === me?.id || (m.isAdmin && isAdmin);
-              const teamColor = m.team === 'red' ? C.red : m.team === 'blue' ? C.blue : C.textMuted;
+              const teamColor = m.team === 'red' ? C.orange : m.team === 'blue' ? C.teal : C.amber;
 
               return (
                 <motion.div
                   key={m.id}
-                  initial={{ opacity: 0, y: 8 }}
+                  initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
                 >
                   <div className="flex items-center gap-1 mb-0.5">
-                    <span className="text-[10px] font-bold"
-                      style={{ color: m.isAdmin ? C.amber : teamColor }}>
+                    <span className="text-[10px] font-black" style={{ color: m.isAdmin ? C.amber : teamColor }}>
                       {m.playerName}
                     </span>
                     {m.isDescriber && <span className="text-[10px]" title="الراوي">🎙️</span>}
                     {m.isAdmin && <span className="text-[10px]" title="أدمن">🎩</span>}
                   </div>
                   <div
-                    className="rounded-2xl px-3 py-1.5 max-w-full text-sm break-words"
+                    className="px-3 py-1.5 max-w-full text-sm break-words rounded-2xl"
                     style={{
-                      background: isMe ? `${teamColor}30` : 'rgba(255,255,255,0.05)',
-                      border: `1px solid ${isMe ? teamColor + '60' : 'rgba(255,255,255,0.08)'}`,
-                      color: C.text,
+                      background: isMe ? teamColor : C.card2,
+                      color: isMe ? C.bg : C.text,
+                      fontWeight: isMe ? 700 : 400,
+                      border: `2px solid ${isMe ? teamColor : C.line}`,
                     }}
                   >
                     {m.text}
@@ -589,7 +570,7 @@ const ChatPanel = ({ chat, onSend, me, players, isMobileOpen, onClose }) => {
             })}
           </div>
 
-          <div className="p-2 border-t" style={{ borderColor: C.border }}>
+          <div className="p-2" style={{ borderTop: `1px solid ${C.line}` }}>
             <div className="flex gap-2">
               <input
                 ref={inputRef}
@@ -599,17 +580,17 @@ const ChatPanel = ({ chat, onSend, me, players, isMobileOpen, onClose }) => {
                 onKeyDown={handleKey}
                 placeholder="اكتب رسالة..."
                 maxLength={200}
-                className="flex-1 bg-white/[0.05] border border-white/10 rounded-xl px-3 py-2 text-sm outline-none focus:border-cyan-400/60 transition placeholder:text-slate-600"
+                className="flex-1 px-3 py-2 text-sm outline-none rounded-2xl"
+                style={{ background: C.bg, border: `1.5px solid ${C.line}`, color: C.text }}
+                onFocus={(e) => (e.target.style.borderColor = C.amber)}
+                onBlur={(e) => (e.target.style.borderColor = C.line)}
               />
               <motion.button
                 onClick={handleSend}
                 disabled={!text.trim()}
                 whileTap={{ scale: 0.94 }}
-                className="px-4 rounded-xl font-bold transition disabled:opacity-40"
-                style={{
-                  background: `linear-gradient(135deg, #22d3ee, #a855f7)`,
-                  color: '#0a0a1a',
-                }}
+                className="px-4 font-black rounded-2xl disabled:opacity-40"
+                style={{ background: C.amber, color: C.bg }}
               >
                 ↑
               </motion.button>
@@ -622,126 +603,95 @@ const ChatPanel = ({ chat, onSend, me, players, isMobileOpen, onClose }) => {
 };
 
 // =====================================================
-// 🎴 Card Display
+// 🎴 Card Display — بطاقة الممنوعات
 // =====================================================
 const CardDisplay = ({ card, difficulty, timeLeft, passesLeft, cardsRemaining, cardsTotal, onCorrect, onPass, isDescriber }) => {
   const diffLabel = { easy: 'سهل', medium: 'متوسط', hard: 'صعب' }[difficulty];
-  const diffColor = { easy: '#10b981', medium: '#f59e0b', hard: '#dc2626' }[difficulty];
+  const level = { easy: 1, medium: 2, hard: 3 }[difficulty] || 1;
   const pct = cardsTotal > 0 ? ((cardsTotal - cardsRemaining) / cardsTotal) * 100 : 0;
+  const danger = timeLeft <= 10;
 
   return (
     <motion.div
-      initial={{ scale: 0.9, opacity: 0, y: 20 }}
-      animate={{ scale: 1, opacity: 1, y: 0 }}
-      transition={{ type: 'spring', stiffness: 200 }}
+      initial={{ y: 20, opacity: 0, rotate: -1 }}
+      animate={{ y: 0, opacity: 1, rotate: 0 }}
+      transition={{ type: 'spring', stiffness: 220 }}
       className="w-full"
     >
-      <GlassCard accent={diffColor} className="p-6">
-        <div className="flex items-center justify-between mb-5 flex-wrap gap-3">
+      <GlassCard accent={C.amber} className="overflow-hidden">
+        {/* شريط المعلومات */}
+        <div className="flex items-center justify-between gap-3 flex-wrap px-4 py-3" style={{ borderBottom: `1px solid ${C.line}` }}>
+          <div className="flex items-center gap-2 px-3 py-1" style={{ background: C.card2, border: `1.5px solid ${C.line}` }}>
+            <DiffBars level={level} />
+            <span className="text-xs font-black">{diffLabel}</span>
+          </div>
+
           <div className="flex items-center gap-2">
-            <span className="text-xs px-3 py-1 rounded-full font-black"
-              style={{ background: `${diffColor}25`, color: diffColor, border: `1px solid ${diffColor}60` }}>
-              {diffLabel === 'سهل' ? '🟢' : diffLabel === 'متوسط' ? '🟡' : '🔴'} {diffLabel}
-            </span>
+            <span className="text-[10px]" style={{ color: C.steelLight }}>البطاقات</span>
+            <span className="tb-display text-2xl tabular-nums" style={{ color: C.amber }}>{cardsRemaining}</span>
+            <span className="text-xs" style={{ color: C.steelLight }}>/ {cardsTotal}</span>
           </div>
 
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl"
-            style={{ background: 'rgba(255,255,255,0.05)', border: `1px solid ${C.border}` }}>
-            <span className="text-[10px] uppercase tracking-widest" style={{ color: C.textMuted }}>البطاقات</span>
-            <span className="text-lg font-black tabular-nums" style={{ color: diffColor }}>
-              {cardsRemaining}
-            </span>
-            <span className="text-xs" style={{ color: C.textMuted }}>/ {cardsTotal}</span>
-          </div>
-
-          <CountdownRing value={timeLeft} total={60} size={70} color={timeLeft <= 10 ? '#ef4444' : diffColor} />
+          <CountdownRing value={timeLeft} total={60} size={70} color={danger ? C.orange : C.amber} />
 
           <div className="text-center">
-            <p className="text-[10px] uppercase tracking-widest" style={{ color: C.textMuted }}>Pass</p>
-            <p className="text-xl font-black tabular-nums" style={{ color: C.amber }}>
-              {passesLeft}
-            </p>
+            <p className="text-[10px]" style={{ color: C.steelLight }}>Pass</p>
+            <p className="tb-display text-2xl tabular-nums" style={{ color: C.amber }}>{passesLeft}</p>
           </div>
         </div>
 
-        <div className="h-1.5 rounded-full overflow-hidden mb-6"
-          style={{ background: 'rgba(255,255,255,0.05)' }}>
-          <motion.div
-            className="h-full rounded-full"
-            style={{
-              background: `linear-gradient(90deg, ${diffColor}, ${diffColor}80)`,
-              boxShadow: `0 0 12px ${diffColor}80`,
-            }}
-            animate={{ width: `${pct}%` }}
-            transition={{ duration: 0.4 }}
-          />
+        {/* تقدم البطاقات */}
+        <div className="h-2" style={{ background: C.bg }}>
+          <motion.div className="h-full" style={{ background: C.teal }} animate={{ width: `${pct}%` }} transition={{ duration: 0.4 }} />
         </div>
 
-        <div className="text-center mb-6">
-          <p className="text-[10px] uppercase tracking-[0.4em] mb-3" style={{ color: C.textMuted }}>
-            الكلمة المطلوبة
-          </p>
+        {/* الكلمة المطلوبة */}
+        <div
+          className="text-center py-7 px-4 mx-4 mt-4 rounded-3xl"
+          style={{ background: `linear-gradient(160deg, #FFD27A, ${C.amber} 55%, #F7A44A)`, color: C.bg, boxShadow: `0 14px 30px -14px ${C.amber}` }}
+        >
+          <p className="text-[11px] font-black mb-1 opacity-70">الكلمة المطلوبة</p>
           <motion.h1
             key={card.word}
-            className="text-5xl sm:text-6xl font-black mb-2"
-            style={{
-              background: `linear-gradient(135deg, #fff, ${diffColor})`,
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text',
-              filter: `drop-shadow(0 0 30px ${diffColor}60)`,
-            }}
+            className="tb-display text-6xl sm:text-7xl leading-tight"
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 200 }}
+            transition={{ type: 'spring', stiffness: 220 }}
           >
             {card.word}
           </motion.h1>
         </div>
 
-        <div className="mb-6">
-          <p className="text-[10px] uppercase tracking-widest mb-3 text-center" style={{ color: C.red }}>
-            ⛔ ممنوع تستخدم
-          </p>
-          <div className="flex flex-wrap gap-2 justify-center">
+        {/* الممنوعات */}
+        <div className="p-4">
+          <p className="text-xs font-black mb-3 text-center" style={{ color: C.orange }}>⛔ ممنوع تستخدم</p>
+          <div className="space-y-2">
             {card.forbidden.map((f, i) => (
-              <motion.span
+              <motion.div
                 key={i}
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
+                initial={{ opacity: 0, x: 16 }}
+                animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: i * 0.05 }}
-                className="px-4 py-2 rounded-xl font-bold text-sm"
-                style={{
-                  background: `${C.red}15`,
-                  border: `1.5px solid ${C.red}50`,
-                  color: '#fca5a5',
-                  textDecoration: 'line-through',
-                  textDecorationColor: C.red,
-                }}
+                className="flex items-center rounded-full"
+                style={{ background: 'rgba(245,185,66,0.10)', border: '1px solid rgba(245,185,66,0.35)' }}
               >
-                ✗ {f}
-              </motion.span>
+                <span
+                  className="flex-1 px-4 py-2 text-lg font-black text-center rounded-full"
+                  style={{ color: C.text, textDecoration: 'line-through', textDecorationColor: C.orange, textDecorationThickness: 2 }}
+                >
+                  {f}
+                </span>
+              </motion.div>
             ))}
           </div>
         </div>
 
         {isDescriber && (
-          <div className="flex gap-3 pt-4" style={{ borderTop: `1px solid ${C.border}` }}>
-            <GlassButton
-              variant="success"
-              size="lg"
-              onClick={onCorrect}
-              className="flex-1"
-            >
+          <div className="flex gap-3 p-4" style={{ borderTop: `1px solid ${C.line}` }}>
+            <GlassButton variant="success" size="lg" onClick={onCorrect} className="flex-1">
               ✅ صح ({cardsRemaining - 1} متبقي)
             </GlassButton>
-            <GlassButton
-              variant="amber"
-              size="lg"
-              onClick={onPass}
-              disabled={passesLeft <= 0}
-              className="flex-1"
-            >
+            <GlassButton variant="amber" size="lg" onClick={onPass} disabled={passesLeft <= 0} className="flex-1">
               ⏭️ Pass ({passesLeft})
             </GlassButton>
           </div>
@@ -824,15 +774,17 @@ export default function Taboo({
 
   if (!state) {
     return (
-      <div dir="rtl" className="relative min-h-screen bg-[#050510] text-white flex items-center justify-center">
+      <div dir="rtl" className="tb-root relative min-h-screen flex items-center justify-center" style={{ color: C.text }}>
+        <FontStyle />
         <BackgroundFX />
-        <div className="text-center">
+        <div className="relative text-center">
           <motion.div
-            className="w-16 h-16 rounded-full mx-auto mb-4"
-            style={{ border: '3px solid transparent', borderTopColor: '#dc2626', borderRightColor: '#2563eb' }}
-            animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+            className="w-14 h-14 mx-auto mb-4 rounded-full"
+            style={{ border: `6px solid ${C.card2}`, borderTopColor: C.amber }}
+            animate={{ rotate: 360 }}
+            transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
           />
-          <p className="text-slate-400 tracking-wider">جاري التحميل...</p>
+          <p className="font-bold" style={{ color: C.textDim }}>جاري التحميل...</p>
         </div>
       </div>
     );
@@ -852,19 +804,19 @@ export default function Taboo({
   // HUD
   // ============================================================
   const renderHUD = () => (
-    <div className="relative z-30 max-w-7xl mx-auto px-3 sm:px-4 pt-3">
+    <div className="relative z-30 max-w-7xl mx-auto px-3 sm:px-4 pt-5">
       <GlassCard className="px-3 sm:px-4 py-2.5">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2">
-            <button onClick={onExit} className="text-slate-400 hover:text-white text-xs flex items-center gap-1">
+            <button onClick={onExit} className="text-xs font-bold flex items-center gap-1" style={{ color: C.textDim }}>
               <span>←</span><span>خروج</span>
             </button>
             {me.isAdmin && (
               <motion.button
                 onClick={() => { if (window.confirm('ترجع للشاشة الرئيسية؟')) onExit(); }}
-                whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-                className="rounded-lg px-2.5 py-1 text-[11px] font-bold flex items-center gap-1"
-                style={{ background: `${C.amber}15`, border: `1px solid ${C.amber}40`, color: C.amber }}
+                whileTap={{ scale: 0.95 }}
+                className="px-2.5 py-1 text-[11px] font-black flex items-center gap-1 rounded-xl"
+                style={{ background: C.amber, color: C.bg }}
               >
                 <span>🏠</span><span className="hidden sm:inline">الرئيسية</span>
               </motion.button>
@@ -873,54 +825,60 @@ export default function Taboo({
 
           {(isPlaying || isReviewing || isGameEnd) && (
             <div className="flex items-center gap-2 sm:gap-4">
-              <div className={`text-center px-3 py-1 rounded-lg transition ${state.currentTeam === 'red' ? 'ring-2 ring-red-500' : ''}`}
-                style={{ background: `${C.red}15` }}>
-                <p className="text-[8px] uppercase tracking-widest" style={{ color: C.red }}>أحمر</p>
-                <p className="text-lg font-black tabular-nums" style={{ color: C.red }}>{state.scores.red}</p>
+              <ScoreTile team="red" value={state.scores.red} active={state.currentTeam === 'red'} />
+              <div className="text-center">
+                <p className="text-[9px]" style={{ color: C.steelLight }}>الدور</p>
+                <p className="tb-display text-xl">{state.turnIndex + 1}/{state.totalTurns}</p>
               </div>
-              <div className="text-center text-xs" style={{ color: C.textMuted }}>
-                <p className="text-[8px] uppercase tracking-widest">الدور</p>
-                <p className="font-black text-sm">{state.turnIndex + 1}/{state.totalTurns}</p>
-              </div>
-              <div className={`text-center px-3 py-1 rounded-lg transition ${state.currentTeam === 'blue' ? 'ring-2 ring-blue-500' : ''}`}
-                style={{ background: `${C.blue}15` }}>
-                <p className="text-[8px] uppercase tracking-widest" style={{ color: C.blue }}>أزرق</p>
-                <p className="text-lg font-black tabular-nums" style={{ color: C.blue }}>{state.scores.blue}</p>
-              </div>
+              <ScoreTile team="blue" value={state.scores.blue} active={state.currentTeam === 'blue'} />
             </div>
           )}
 
           <div className="flex items-center gap-2">
             {myTeam && (
-              <div className="text-[10px] font-bold px-2 py-1 rounded-lg"
-                style={{
-                  background: `${myTeam === 'red' ? C.red : C.blue}20`,
-                  color: myTeam === 'red' ? C.red : C.blue,
-                  border: `1px solid ${myTeam === 'red' ? C.red : C.blue}50`,
-                }}>
-                {myTeam === 'red' ? '🔴' : '🔵'} {TEAM_LABEL[myTeam]}
+              <div
+                className="text-[10px] font-black px-2 py-1 rounded-full"
+                style={{ background: TEAM_COLOR[myTeam], color: C.bg }}
+              >
+                {TEAM_LABEL[myTeam]}
                 {isDescriber && ' 🎙️'}
               </div>
             )}
             <motion.button
               onClick={() => setRulesOpen(true)}
-              whileHover={{ scale: 1.08 }} whileTap={{ scale: 0.92 }}
-              className="rounded-lg px-2.5 py-1 text-[11px] font-bold flex items-center gap-1"
-              style={{ background: `${C.amber}15`, border: `1px solid ${C.amber}40`, color: C.amber }}
+              whileTap={{ scale: 0.92 }}
+              className="px-2.5 py-1 text-[11px] font-black flex items-center gap-1 rounded-xl"
+              style={{ background: 'transparent', border: `2px solid ${C.amber}`, color: C.amber }}
               title="قواعد اللعب"
             >
               <span>📖</span>
               <span className="hidden sm:inline">القواعد</span>
             </motion.button>
-            <button onClick={() => setChatOpenMobile(true)} className="lg:hidden text-slate-400 hover:text-white p-1.5 rounded-lg bg-white/5">
+            <button onClick={() => setChatOpenMobile(true)} className="lg:hidden p-1.5 rounded-xl" style={{ background: C.card2 }}>
               💬
             </button>
-            <div className="text-xs text-slate-500 font-mono hidden sm:block">{roomCode}</div>
+            <div className="text-xs font-mono hidden sm:block" style={{ color: C.steelLight }}>{roomCode}</div>
           </div>
         </div>
       </GlassCard>
     </div>
   );
+
+  function ScoreTile({ team, value, active }) {
+    return (
+      <div
+        className="text-center px-4 py-1 transition rounded-2xl"
+        style={{
+          background: active ? TEAM_COLOR[team] : 'rgba(255,255,255,0.05)',
+          color: active ? C.bg : TEAM_COLOR[team],
+          boxShadow: active ? `0 10px 22px -10px ${TEAM_COLOR[team]}` : 'none',
+        }}
+      >
+        <p className="text-[9px] font-black">{team === 'red' ? 'برتقالي' : 'فيروزي'}</p>
+        <p className="tb-display text-2xl tabular-nums leading-none">{value}</p>
+      </div>
+    );
+  }
 
   // ============================================================
   // LOBBY
@@ -934,81 +892,82 @@ export default function Taboo({
 
     const renderTeamCard = (teamKey) => {
       const team = teamKey === 'red' ? redTeam : blueTeam;
-      const color = teamKey === 'red' ? C.red : C.blue;
+      const color = TEAM_COLOR[teamKey];
       const isMyTeam = myTeam === teamKey;
 
       return (
-        <GlassCard accent={color} className="p-4">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <span className="text-2xl">{teamKey === 'red' ? '🔴' : '🔵'}</span>
-              <h3 className="text-lg font-black" style={{ color }}>{TEAM_LABEL[teamKey]}</h3>
+        <GlassCard accent={color} className="overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-2.5" style={{ background: color, color: C.bg }}>
+            <h3 className="tb-display text-2xl">{TEAM_LABEL[teamKey]}</h3>
+            <span className="tb-display text-xl">{team.length}</span>
+          </div>
+
+          <div className="p-4">
+            <div className="space-y-1.5 mb-3 min-h-[60px]">
+              {team.length === 0 && <p className="text-xs italic" style={{ color: C.steel }}>فاضي — انضم!</p>}
+              {team.map((p) => (
+                <div
+                  key={p.id}
+                  className="flex items-center justify-between gap-2 p-2 rounded-xl"
+                  style={{ background: C.card2, borderRight: `4px solid ${color}` }}
+                >
+                  <span className="text-sm font-bold truncate">{p.name}</span>
+                  {p.id === me.id && (
+                    <span className="text-[10px] font-black px-1 rounded-full" style={{ background: C.amber, color: C.bg }}>أنت</span>
+                  )}
+                </div>
+              ))}
             </div>
-            <span className="text-xs px-2 py-0.5 rounded-full"
-              style={{ background: `${color}20`, color }}>
-              {team.length}
-            </span>
-          </div>
 
-          <div className="space-y-1.5 mb-3 min-h-[60px]">
-            {team.length === 0 && <p className="text-xs italic" style={{ color: C.textMuted }}>فاضي — انضم!</p>}
-            {team.map((p) => (
-              <div key={p.id} className="flex items-center justify-between gap-2 p-2 rounded-lg"
-                style={{ background: `${color}10`, border: `1px solid ${color}30` }}>
-                <span className="text-sm truncate">{p.name}</span>
-                {p.id === me.id && <span className="text-[10px]" style={{ color: C.amber }}>أنت</span>}
-              </div>
-            ))}
+            {isMyTeam && (
+              <GlassButton variant="neutral" size="sm" onClick={() => emit('tb_leave_team')} className="w-full">
+                اخرج
+              </GlassButton>
+            )}
+            {!isMyTeam && !myTeam && (
+              <GlassButton
+                variant={teamKey === 'red' ? 'red' : 'blue'}
+                size="sm"
+                onClick={() => emit('tb_select_team', { team: teamKey })}
+                className="w-full"
+              >
+                انضم
+              </GlassButton>
+            )}
+            {!isMyTeam && myTeam && (
+              <p className="text-center text-[10px] italic" style={{ color: C.steelLight }}>
+                اخرج من فريقك الأول لو عايز تنضم هنا
+              </p>
+            )}
           </div>
-
-          {isMyTeam && (
-            <GlassButton variant="neutral" size="sm"
-              onClick={() => emit('tb_leave_team')} className="w-full">
-              اخرج
-            </GlassButton>
-          )}
-          {!isMyTeam && !myTeam && (
-            <GlassButton variant={teamKey === 'red' ? 'red' : 'blue'} size="sm"
-              onClick={() => emit('tb_select_team', { team: teamKey })} className="w-full">
-              انضم
-            </GlassButton>
-          )}
-          {!isMyTeam && myTeam && (
-            <p className="text-center text-[10px] italic" style={{ color: C.textMuted }}>
-              اخرج من فريقك الأول لو عايز تنضم هنا
-            </p>
-          )}
         </GlassCard>
       );
     };
 
     return (
       <div className="max-w-5xl mx-auto px-4 py-6 space-y-5">
-        <GlassCard className="p-6 text-center">
-          <motion.div animate={{ rotate: [0, 5, -5, 0] }} transition={{ duration: 3, repeat: Infinity }} className="text-6xl mb-3">
-            🚫
-          </motion.div>
-          <h2 className="text-3xl font-black mb-1">
-            <span className="bg-gradient-to-r from-red-500 via-purple-500 to-blue-500 bg-clip-text text-transparent">
-              الكلمات الممنوعة
-            </span>
-          </h2>
-          <p className="text-slate-400 text-sm">6 أدوار · 3 مستويات · 60 ثانية لكل دور</p>
-          <button
-            onClick={() => setRulesOpen(true)}
-            className="mt-3 text-xs px-4 py-2 rounded-lg font-bold"
-            style={{ background: `${C.amber}15`, border: `1px solid ${C.amber}40`, color: C.amber }}
-          >
-            📖 اقرأ القواعد أول
-          </button>
+        <GlassCard className="overflow-hidden text-center">
+          <div className="h-2.5" style={{ background: HAZARD }} />
+          <div className="p-6">
+            <div className="text-5xl mb-2">🚫</div>
+            <h2 className="tb-display text-5xl sm:text-6xl mb-2" style={{ color: C.amber }}>الكلمات الممنوعة</h2>
+            <p className="text-sm" style={{ color: C.textDim }}>6 أدوار · 3 مستويات · 60 ثانية لكل دور</p>
+            <button
+              onClick={() => setRulesOpen(true)}
+              className="mt-3 text-xs px-4 py-2 font-black rounded-xl"
+              style={{ border: `2px solid ${C.amber}`, color: C.amber }}
+            >
+              📖 اقرأ القواعد أول
+            </button>
+          </div>
         </GlassCard>
 
         {unassigned.length > 0 && (
           <GlassCard className="p-3">
-            <p className="text-xs mb-2" style={{ color: C.textDim }}>في انتظار الانضمام ({unassigned.length}):</p>
+            <p className="text-xs mb-2 font-bold" style={{ color: C.textDim }}>في انتظار الانضمام ({unassigned.length}):</p>
             <div className="flex flex-wrap gap-2">
               {unassigned.map((p) => (
-                <span key={p.id} className="text-xs px-2 py-1 rounded-lg bg-white/5 border border-white/10">
+                <span key={p.id} className="text-xs font-bold px-2 py-1 rounded-xl" style={{ background: C.card2, border: `1.5px solid ${C.line}` }}>
                   {p.name} {p.id === me.id && '(أنت)'}
                 </span>
               ))}
@@ -1016,19 +975,24 @@ export default function Taboo({
           </GlassCard>
         )}
 
-        <div className="grid md:grid-cols-2 gap-4">
+        <div className="grid md:grid-cols-2 gap-5">
           {renderTeamCard('red')}
           {renderTeamCard('blue')}
         </div>
 
         {isAdmin && (
-          <GlassButton variant={canStart ? 'success' : 'neutral'} size="lg"
-            disabled={!canStart} onClick={() => emit('tb_start')} className="w-full">
+          <GlassButton
+            variant={canStart ? 'success' : 'neutral'}
+            size="lg"
+            disabled={!canStart}
+            onClick={() => emit('tb_start')}
+            className="w-full"
+          >
             {canStart ? '🎬 ابدأ اللعبة' : 'محتاج لاعبين على الأقل في كل فريق'}
           </GlassButton>
         )}
         {!isAdmin && (
-          <p className="text-center text-slate-500 text-sm italic">
+          <p className="text-center text-sm italic" style={{ color: C.steel }}>
             في انتظار المُيسّر يبدأ اللعبة...
           </p>
         )}
@@ -1040,66 +1004,59 @@ export default function Taboo({
   // PLAYING / REVIEWING
   // ============================================================
   const renderPlayingOrReviewing = () => {
-    const currentTeamColor = state.currentTeam === 'red' ? C.red : C.blue;
+    const currentTeamColor = TEAM_COLOR[state.currentTeam];
+    const diffLevel = { easy: 1, medium: 2, hard: 3 }[state.currentDifficulty] || 1;
 
     return (
       <div className="w-full max-w-7xl mx-auto px-3 sm:px-4 py-4">
         <div className="flex gap-4">
-
           <div className="flex-1 min-w-0">
-
             <GlassCard accent={currentTeamColor} className="p-3 mb-4">
               <div className="flex items-center justify-between flex-wrap gap-3">
                 <div className="flex items-center gap-3">
                   <motion.div
-                    className="w-3 h-3 rounded-full"
-                    style={{ background: currentTeamColor, boxShadow: `0 0 16px ${currentTeamColor}` }}
-                    animate={{ scale: [1, 1.4, 1] }}
-                    transition={{ duration: 1.4, repeat: Infinity }}
+                    className="w-3.5 h-3.5 rounded-full"
+                    style={{ background: currentTeamColor }}
+                    animate={{ opacity: [1, 0.3, 1] }}
+                    transition={{ duration: 1.2, repeat: Infinity }}
                   />
                   <div>
-                    <p className="text-[10px] uppercase tracking-widest" style={{ color: C.textMuted }}>الدور الحالي</p>
-                    <p className="text-base font-black" style={{ color: currentTeamColor }}>
+                    <p className="text-[10px]" style={{ color: C.steelLight }}>الدور الحالي</p>
+                    <p className="tb-display text-xl" style={{ color: currentTeamColor }}>
                       {TEAM_LABEL[state.currentTeam]}
-                      {amOnCurrentTeam && <span className="text-xs text-amber-400 mr-2"> (دورك!)</span>}
+                      {amOnCurrentTeam && (
+                        <span className="text-[11px] mr-2 px-1.5 py-0.5 font-black rounded-full" style={{ background: C.amber, color: C.bg, fontFamily: 'Cairo' }}>
+                          دورك!
+                        </span>
+                      )}
                     </p>
                   </div>
                 </div>
 
                 {state.currentDifficultyLabel && (
                   <div className="text-center">
-                    <p className="text-[10px] uppercase tracking-widest" style={{ color: C.textMuted }}>الصعوبة</p>
-                    <p className="text-sm font-black text-white">
-                      {state.currentDifficulty === 'easy' ? '🟢' : state.currentDifficulty === 'medium' ? '🟡' : '🔴'} {state.currentDifficultyLabel}
+                    <p className="text-[10px]" style={{ color: C.steelLight }}>الصعوبة</p>
+                    <p className="text-sm font-black flex items-center gap-1.5 justify-center">
+                      <DiffBars level={diffLevel} /> {state.currentDifficultyLabel}
                     </p>
                   </div>
                 )}
 
                 {state.currentDescriberName && (
                   <div className="text-center">
-                    <p className="text-[10px] uppercase tracking-widest" style={{ color: C.textMuted }}>الراوي</p>
-                    <p className="text-sm font-black text-amber-300">🎙️ {state.currentDescriberName}</p>
+                    <p className="text-[10px]" style={{ color: C.steelLight }}>الراوي</p>
+                    <p className="text-sm font-black" style={{ color: C.amber }}>🎙️ {state.currentDescriberName}</p>
                   </div>
                 )}
 
                 {isPlaying && amOpposingTeam && (
                   <motion.button
                     onClick={() => setShowConfirmCheat(true)}
-                    whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-                    className="rounded-xl px-4 py-2 font-black text-sm flex items-center gap-2"
-                    style={{
-                      background: `linear-gradient(135deg, ${C.red}30, ${C.red}15)`,
-                      border: `1.5px solid ${C.red}80`,
-                      color: '#fca5a5',
-                    }}
-                    animate={{
-                      boxShadow: [
-                        `0 0 15px -4px ${C.red}80`,
-                        `0 0 30px -4px ${C.red}`,
-                        `0 0 15px -4px ${C.red}80`,
-                      ],
-                    }}
-                    transition={{ duration: 1.8, repeat: Infinity }}
+                    whileTap={{ scale: 0.95 }}
+                    className="px-4 py-2 font-black text-sm flex items-center gap-2 rounded-full"
+                    style={{ background: C.orange, color: C.bg, boxShadow: `0 10px 24px -10px ${C.orange}` }}
+                    animate={{ rotate: [0, -1.5, 1.5, 0] }}
+                    transition={{ duration: 1.6, repeat: Infinity }}
                   >
                     🚨 غشاش!
                   </motion.button>
@@ -1108,13 +1065,9 @@ export default function Taboo({
                 {isPlaying && isAdmin && !amOpposingTeam && !amOnCurrentTeam && (
                   <motion.button
                     onClick={() => setShowConfirmCheat(true)}
-                    whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-                    className="rounded-xl px-4 py-2 font-black text-sm flex items-center gap-2"
-                    style={{
-                      background: `linear-gradient(135deg, ${C.red}30, ${C.red}15)`,
-                      border: `1.5px solid ${C.red}80`,
-                      color: '#fca5a5',
-                    }}
+                    whileTap={{ scale: 0.95 }}
+                    className="px-4 py-2 font-black text-sm flex items-center gap-2 rounded-full"
+                    style={{ background: C.orange, color: C.bg, boxShadow: `0 10px 24px -10px ${C.orange}` }}
                   >
                     🚨 غشاش!
                   </motion.button>
@@ -1130,10 +1083,10 @@ export default function Taboo({
 
             {isReviewing && (
               <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-4">
-                <GlassCard accent={C.green} className="p-4 text-center">
+                <GlassCard accent={C.teal} className="p-4 text-center">
                   <motion.p
-                    className="text-sm font-bold"
-                    style={{ color: C.green }}
+                    className="text-sm font-black"
+                    style={{ color: C.teal }}
                     animate={{ opacity: [0.5, 1, 0.5] }}
                     transition={{ duration: 1.5, repeat: Infinity }}
                   >
@@ -1165,30 +1118,25 @@ export default function Taboo({
                   <GlassCard accent={currentTeamColor} className="p-4">
                     <div className="flex items-center justify-between mb-3 flex-wrap gap-3">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs uppercase tracking-widest" style={{ color: C.textMuted }}>البطاقات</span>
-                        <span className="text-2xl font-black tabular-nums" style={{ color: currentTeamColor }}>
+                        <span className="text-xs" style={{ color: C.steelLight }}>البطاقات</span>
+                        <span className="tb-display text-3xl tabular-nums" style={{ color: currentTeamColor }}>
                           {state.cardsRemainingInTurn}
                         </span>
-                        <span className="text-sm" style={{ color: C.textMuted }}>/ {state.cardsTotalInTurn}</span>
+                        <span className="text-sm" style={{ color: C.steelLight }}>/ {state.cardsTotalInTurn}</span>
                       </div>
                       <div className="flex gap-2">
-                        <span className="text-xs px-2 py-1 rounded-lg font-bold"
-                          style={{ background: `${C.green}15`, color: C.green, border: `1px solid ${C.green}40` }}>
-                          ✅ {state.turnCards.filter(t => t.result === 'correct').length} صح
+                        <span className="text-xs px-2 py-1 font-black rounded-full" style={{ background: C.teal, color: C.bg }}>
+                          ✅ {state.turnCards.filter((t) => t.result === 'correct').length} صح
                         </span>
-                        <span className="text-xs px-2 py-1 rounded-lg font-bold"
-                          style={{ background: `${C.amber}15`, color: C.amber, border: `1px solid ${C.amber}40` }}>
-                          ⏭️ {state.turnCards.filter(t => t.result === 'passed').length} Pass
+                        <span className="text-xs px-2 py-1 font-black rounded-full" style={{ background: C.amber, color: C.bg }}>
+                          ⏭️ {state.turnCards.filter((t) => t.result === 'passed').length} Pass
                         </span>
                       </div>
                     </div>
-                    <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.05)' }}>
+                    <div className="h-2" style={{ background: C.bg }}>
                       <motion.div
-                        className="h-full rounded-full"
-                        style={{
-                          background: `linear-gradient(90deg, ${currentTeamColor}, ${currentTeamColor}80)`,
-                          boxShadow: `0 0 12px ${currentTeamColor}80`,
-                        }}
+                        className="h-full"
+                        style={{ background: currentTeamColor }}
                         animate={{ width: `${state.cardsTotalInTurn > 0 ? ((state.cardsTotalInTurn - state.cardsRemainingInTurn) / state.cardsTotalInTurn) * 100 : 0}%` }}
                         transition={{ duration: 0.4 }}
                       />
@@ -1199,13 +1147,13 @@ export default function Taboo({
                 <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="mb-4">
                   <GlassCard accent={currentTeamColor} className="p-6 text-center">
                     <motion.div
-                      className="text-6xl mb-4 inline-block"
-                      animate={{ rotate: [0, 10, -10, 0], scale: [1, 1.1, 1] }}
-                      transition={{ duration: 2, repeat: Infinity }}
+                      className="text-6xl mb-3 inline-block"
+                      animate={{ rotate: [0, 8, -8, 0] }}
+                      transition={{ duration: 2.2, repeat: Infinity }}
                     >
                       💬
                     </motion.div>
-                    <h3 className="text-xl font-black text-white mb-2">
+                    <h3 className="tb-display text-3xl mb-2">
                       {amOnCurrentTeam ? 'في انتظار تلميحات الراوي...' : 'الفريق التاني بيلعب دلوقتي'}
                     </h3>
                     <p className="text-sm" style={{ color: C.textDim }}>
@@ -1213,13 +1161,12 @@ export default function Taboo({
                         ? `اتفقوا مع فريقك في شات ${TEAM_LABEL[myTeam]} (تحت)`
                         : 'ركز — لو الراوي قال كلمة ممنوعة، دوس 🚨 غشاش'}
                     </p>
-
-                    <div className="flex justify-center mt-6">
+                    <div className="flex justify-center mt-5">
                       <CountdownRing
                         value={timeLeft}
                         total={60}
                         size={110}
-                        color={timeLeft <= 10 ? '#ef4444' : currentTeamColor}
+                        color={timeLeft <= 10 ? C.orange : currentTeamColor}
                         label="ثانية"
                       />
                     </div>
@@ -1230,7 +1177,7 @@ export default function Taboo({
 
             {state.turnCards && state.turnCards.length > 0 && (
               <GlassCard className="p-4">
-                <p className="text-xs uppercase tracking-widest mb-2" style={{ color: C.textMuted }}>
+                <p className="text-xs font-black mb-2" style={{ color: C.steelLight }}>
                   كلمات الدور ده ({state.turnCards.length})
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -1240,11 +1187,11 @@ export default function Taboo({
                       initial={{ opacity: 0, scale: 0.8 }}
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ delay: i * 0.05 }}
-                      className="text-xs px-3 py-1 rounded-full font-bold flex items-center gap-1.5"
+                      className="text-xs px-3 py-1 font-black flex items-center gap-1.5 rounded-full"
                       style={{
-                        background: t.result === 'correct' ? `${C.green}20` : `${C.amber}20`,
-                        border: `1px solid ${t.result === 'correct' ? C.green : C.amber}60`,
-                        color: t.result === 'correct' ? '#6ee7b7' : '#fcd34d',
+                        background: t.result === 'correct' ? C.teal : 'transparent',
+                        color: t.result === 'correct' ? C.bg : C.amber,
+                        border: `2px solid ${t.result === 'correct' ? C.teal : C.amber}`,
                       }}
                     >
                       {t.result === 'correct' ? '✅' : '⏭️'} {t.word}
@@ -1255,16 +1202,14 @@ export default function Taboo({
             )}
 
             {state.cheatEvents && state.cheatEvents.length > 0 && (
-              <GlassCard className="p-3 mt-4" accent={C.red}>
-                <p className="text-[10px] uppercase tracking-widest mb-2" style={{ color: C.red }}>
-                  🚨 آخر اتهامات الغش
-                </p>
+              <GlassCard className="p-3 mt-4" accent={C.orange}>
+                <p className="text-[11px] font-black mb-2" style={{ color: C.orange }}>🚨 آخر اتهامات الغش</p>
                 <div className="taboo-scroll space-y-1 max-h-32 overflow-y-auto">
                   {state.cheatEvents.slice(-3).reverse().map((e, i) => (
                     <p key={i} className="text-xs" style={{ color: C.textDim }}>
                       <span style={{ color: C.amber }}>{e.accuserName}</span> اتهم{' '}
-                      <span style={{ color: C.red }}>{e.describerName}</span> بالغش —{' '}
-                      <span style={{ color: C.red }}>-1</span> لـ {TEAM_LABEL[e.team]}
+                      <span style={{ color: C.orange }}>{e.describerName}</span> بالغش —{' '}
+                      <span style={{ color: C.orange }}>-1</span> لـ {TEAM_LABEL[e.team]}
                     </p>
                   ))}
                 </div>
@@ -1311,50 +1256,37 @@ export default function Taboo({
     else if (blueScore > redScore) winner = 'blue';
 
     const isWinner = myTeam === winner;
+    const wColor = winner ? TEAM_COLOR[winner] : C.amber;
+    const wDeep = winner ? TEAM_DEEP[winner] : C.amberDeep;
 
     return (
       <div className="max-w-2xl mx-auto px-4 py-6 relative">
         {winner && <Confetti />}
 
         <motion.div
-          initial={{ opacity: 0, scale: 0.5, y: 40 }}
+          initial={{ opacity: 0, scale: 0.7, y: 40 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ type: 'spring', stiffness: 200 }}
+          transition={{ type: 'spring', stiffness: 220 }}
           className="relative z-30 text-center"
         >
-          <motion.div
-            className="text-8xl mb-4"
-            animate={{ rotate: [0, 10, -10, 0], scale: [1, 1.15, 1] }}
-            transition={{ duration: 2, repeat: Infinity }}
+          <div
+            className="px-6 py-10 rounded-2xl"
+            style={{ background: wColor, color: C.bg, boxShadow: `0 24px 50px -22px ${wColor}` }}
           >
-            {winner ? (isWinner ? '🏆' : '😔') : '🤝'}
-          </motion.div>
-          <p className="text-xs uppercase tracking-[0.3em] mb-3" style={{ color: C.textMuted }}>
-            {winner ? 'الفائز' : 'تعادل'}
-          </p>
-          <motion.h2
-            className="text-5xl sm:text-6xl font-black mb-4"
-            style={{
-              color: winner === 'red' ? C.red : winner === 'blue' ? C.blue : C.amber,
-              textShadow: winner
-                ? `0 0 40px ${winner === 'red' ? C.red : C.blue}, 0 0 80px ${winner === 'red' ? C.red : C.blue}60`
-                : '0 0 40px rgba(245,158,11,0.6)',
-            }}
-            animate={{ scale: [1, 1.04, 1] }}
-            transition={{ duration: 2, repeat: Infinity }}
-          >
-            {winner ? TEAM_LABEL[winner] : 'الاتنين كسبوا!'}
-          </motion.h2>
+            <div className="text-7xl mb-3">{winner ? (isWinner ? '🏆' : '😔') : '🤝'}</div>
+            <p className="text-xs font-black mb-2 opacity-70">{winner ? 'الفائز' : 'تعادل'}</p>
+            <h2 className="tb-display text-5xl sm:text-6xl">{winner ? TEAM_LABEL[winner] : 'الاتنين كسبوا!'}</h2>
+          </div>
 
           <div className="flex items-center justify-center gap-6 mt-8">
-            <div className="rounded-2xl p-6" style={{ background: `${C.red}15`, border: `2px solid ${C.red}60` }}>
-              <p className="text-xs uppercase tracking-widest mb-2" style={{ color: C.red }}>🔴 أحمر</p>
-              <p className="text-5xl font-black tabular-nums" style={{ color: C.red }}>{redScore}</p>
-            </div>
-            <div className="rounded-2xl p-6" style={{ background: `${C.blue}15`, border: `2px solid ${C.blue}60` }}>
-              <p className="text-xs uppercase tracking-widest mb-2" style={{ color: C.blue }}>🔵 أزرق</p>
-              <p className="text-5xl font-black tabular-nums" style={{ color: C.blue }}>{blueScore}</p>
-            </div>
+            {['red', 'blue'].map((k) => (
+              <GlassCard key={k} accent={TEAM_COLOR[k]} className="px-8 py-5">
+                <p className="text-xs font-black mb-1" style={{ color: TEAM_COLOR[k] }}>{TEAM_DOT[k]} {k === 'red' ? 'برتقالي' : 'فيروزي'}</p>
+                <p className="tb-display text-6xl tabular-nums" style={{ color: TEAM_COLOR[k] }}>
+                  {k === 'red' ? redScore : blueScore}
+                </p>
+              </GlassCard>
+            ))}
           </div>
         </motion.div>
 
@@ -1377,7 +1309,7 @@ export default function Taboo({
   const getReviewMessage = () => {
     if (!state) return '';
     const justPlayedTeam = TEAM_LABEL[state.currentTeam];
-    const isRoundComplete = state.turnIndex % 2 === 1;  // 1، 3، 5 = الفريق التاني خلص
+    const isRoundComplete = state.turnIndex % 2 === 1; // 1، 3، 5 = الفريق التاني خلص
     if (isRoundComplete) {
       return `✅ خلصت اللفة — استعدوا للفة اللي بعدها!`;
     } else {
@@ -1390,23 +1322,24 @@ export default function Taboo({
   // MAIN
   // ============================================================
   return (
-    <div dir="rtl" className="relative min-h-screen text-white overflow-hidden">
+    <div dir="rtl" className="tb-root relative min-h-screen overflow-hidden" style={{ color: C.text }}>
+      <FontStyle />
       <BackgroundFX />
       {renderHUD()}
 
       <AnimatePresence mode="wait">
         {phase === 'lobby' && (
-          <motion.div key="lobby" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div key="lobby" className="relative z-10" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             {renderLobby()}
           </motion.div>
         )}
         {(phase === 'playing' || phase === 'reviewing') && (
-          <motion.div key="playing" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div key="playing" className="relative z-10" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             {renderPlayingOrReviewing()}
           </motion.div>
         )}
         {phase === 'gameEnd' && (
-          <motion.div key="gameEnd" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div key="gameEnd" className="relative z-10" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             {renderGameEnd()}
           </motion.div>
         )}
@@ -1417,45 +1350,43 @@ export default function Taboo({
       <AnimatePresence>
         {showConfirmCheat && (
           <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[80] bg-black/85 backdrop-blur-md flex items-center justify-center p-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[80] bg-black/85 flex items-center justify-center p-4"
             onClick={(e) => { if (e.target === e.currentTarget) setShowConfirmCheat(false); }}
           >
             <motion.div
-              initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
               className="w-full max-w-sm"
             >
-              <GlassCard accent={C.red} className="p-6 text-center">
-                <motion.div
-                  className="text-6xl mb-4 inline-block"
-                  animate={{ rotate: [0, -10, 10, 0], scale: [1, 1.1, 1] }}
-                  transition={{ duration: 1.5, repeat: Infinity }}
-                >
-                  🚨
-                </motion.div>
-                <h3 className="text-xl font-black mb-3 text-white">اتهام بالغش</h3>
-                <p className="text-sm mb-2" style={{ color: C.textDim }}>
-                  الراوي <span style={{ color: C.amber }}>{state.currentDescriberName}</span>
-                </p>
-                <p className="text-sm mb-6" style={{ color: C.textDim }}>
-                  استخدم كلمة من الممنوعات؟
-                </p>
-
-                <div className="p-3 rounded-xl mb-4"
-                  style={{ background: `${C.red}10`, border: `1px solid ${C.red}40` }}>
-                  <p className="text-xs" style={{ color: '#fca5a5' }}>
-                    النتيجة: <strong>-1 نقطة</strong> لـ {TEAM_LABEL[state.currentTeam]}،
-                    والدور يروح للفريق التاني فورًا.
+              <GlassCard accent={C.orange} className="overflow-hidden text-center">
+                <div className="h-2.5" style={{ background: HAZARD }} />
+                <div className="p-6">
+                  <div className="text-6xl mb-3">🚨</div>
+                  <h3 className="tb-display text-3xl mb-3">اتهام بالغش</h3>
+                  <p className="text-sm mb-1" style={{ color: C.textDim }}>
+                    الراوي <span className="font-black" style={{ color: C.amber }}>{state.currentDescriberName}</span>
                   </p>
-                </div>
+                  <p className="text-sm mb-5" style={{ color: C.textDim }}>استخدم كلمة من الممنوعات؟</p>
 
-                <div className="flex gap-3">
-                  <GlassButton variant="neutral" size="md" onClick={() => setShowConfirmCheat(false)} className="flex-1">
-                    ✖ إلغاء
-                  </GlassButton>
-                  <GlassButton variant="red" size="md" onClick={() => { emit('tb_cheat'); setShowConfirmCheat(false); }} className="flex-1">
-                    🚨 ثبّت الاتهام
-                  </GlassButton>
+                  <div className="p-3 mb-4 rounded-xl" style={{ background: C.card2, borderRight: `5px solid ${C.orange}` }}>
+                    <p className="text-xs" style={{ color: C.text }}>
+                      النتيجة: <strong style={{ color: C.orange }}>-1 نقطة</strong> لـ {TEAM_LABEL[state.currentTeam]}،
+                      والدور يروح للفريق التاني فورًا.
+                    </p>
+                  </div>
+
+                  <div className="flex gap-3">
+                    <GlassButton variant="neutral" size="md" onClick={() => setShowConfirmCheat(false)} className="flex-1">
+                      ✖ إلغاء
+                    </GlassButton>
+                    <GlassButton variant="red" size="md" onClick={() => { emit('tb_cheat'); setShowConfirmCheat(false); }} className="flex-1">
+                      🚨 ثبّت الاتهام
+                    </GlassButton>
+                  </div>
                 </div>
               </GlassCard>
             </motion.div>
@@ -1466,19 +1397,16 @@ export default function Taboo({
       <AnimatePresence>
         {error && (
           <motion.div
-            initial={{ opacity: 0, y: -50, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -50, scale: 0.9 }}
+            initial={{ opacity: 0, y: -50 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -50 }}
             className="fixed top-4 left-1/2 -translate-x-1/2 z-[60]"
           >
-            <div className="rounded-2xl p-[1.5px] overflow-hidden">
-              <motion.div
-                className="absolute inset-[-150%]"
-                style={{ background: 'conic-gradient(from 0deg, transparent 0%, #ef4444 20%, #fbbf24 40%, transparent 60%)' }}
-                animate={{ rotate: 360 }}
-                transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
-              />
-              <div className="relative rounded-2xl bg-[#0a0a1a] px-6 py-3 font-bold">⚠️ {error}</div>
+            <div
+              className="px-6 py-3 font-black rounded-full"
+              style={{ background: C.orange, color: C.bg, boxShadow: `0 10px 24px -10px ${C.orange}` }}
+            >
+              ⚠️ {error}
             </div>
           </motion.div>
         )}

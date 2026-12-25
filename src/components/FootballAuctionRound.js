@@ -72,7 +72,7 @@ function TeamLogoSelector({ selectedLogo, onSelect, disabled }) {
                 className="w-full bg-[#0B0B0F] text-white text-sm pr-10 pl-4 py-2 rounded-lg outline-none focus:border-[#14B8A6] border border-transparent transition-all"
               />
             </div>
-            <div className="max-h-48 overflow-y-auto" style={{ scrollbarWidth: 'thin', scrollbarColor: '#14B8A6 #14151A' }}>
+            <div className="max-h-48 overflow-y-auto mazad-kora-scroll">
               <div 
                 onClick={() => { onSelect(defaultLogo); setIsOpen(false); setSearch(''); }}
                 className="flex items-center gap-3 p-3 hover:bg-white/5 cursor-pointer transition-colors"
@@ -101,264 +101,131 @@ function TeamLogoSelector({ selectedLogo, onSelect, disabled }) {
   );
 }
 
-const Pitch = ({ squad, color, logo, onPlace, showDetails, teamId, revealedSlots = [], isAuctioneer = false, onReveal }) => {
-  const isCardRevealed = (slotId) => revealedSlots.includes(`${teamId}-${slotId}`);
+const SHIELD = 'M120 8C154 11 188 18 210 26C218 29 224 38 225 56L229 194C230 242 202 282 154 303C142 309 131 313 120 315C109 313 98 309 86 303C38 282 10 242 11 194L15 56C16 38 22 29 30 26C52 18 86 11 120 8Z';
 
-  const renderFrontCard = (player) => (
-    <div 
-      className="w-full h-full rounded-xl flex flex-col items-center justify-between shadow-2xl overflow-hidden relative"
-      style={{ 
-        background: `linear-gradient(135deg, ${color} 0%, #0B0B0F 100%)`,
-        border: `2px solid ${C.gold}`,
-        boxShadow: `0 10px 20px rgba(0,0,0,0.8), 0 0 20px ${C.gold}80`
-      }}
-    >
-      <div className="absolute inset-0 opacity-20 pointer-events-none" style={{
-        backgroundImage: 'repeating-linear-gradient(45deg, rgba(255,255,255,0.1) 0, rgba(255,255,255,0.1) 2px, transparent 2px, transparent 8px)'
-      }} />
-      {player.rating && (
-        <div className="absolute top-1 right-1 bg-black/60 backdrop-blur-sm text-[#F5B942] text-[9px] font-black px-1.5 py-0.5 rounded z-20">
-          {player.rating}
-        </div>
+// كارت FUT كله SVG، فالخط بيصغر ويكبر مع الشاشة
+function FutCard({ player, color, type = 'front', label, canAdd }) {
+  const front = type === 'front';
+  const name = player?.name || '';
+  return (
+    <svg viewBox="0 0 240 326" className="w-full h-auto block" style={{ filter: 'drop-shadow(0 8px 8px rgba(0,0,0,.7))' }}>
+      <defs>
+        <linearGradient id="faGold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fef08a" />
+          <stop offset=".5" stopColor="#d4a017" />
+          <stop offset="1" stopColor="#854d0e" />
+        </linearGradient>
+      </defs>
+      <path d={SHIELD}
+        fill={front ? 'url(#faGold)' : type === 'back' ? '#14151A' : 'rgba(0,0,0,.55)'}
+        stroke={front ? '#fde047' : '#14B8A6'} strokeWidth="6"
+        strokeDasharray={type === 'empty' ? '14 10' : undefined} />
+
+      {front && (
+        <>
+          {player.image ? (
+            <image href={player.image} x="35" y="35" width="170" height="165" preserveAspectRatio="xMidYMax meet" />
+          ) : (
+            <g fill={color || '#78350f'} opacity=".75">
+              <circle cx="120" cy="105" r="38" />
+              <path d="M52 200c0-70 136-70 136 0Z" />
+            </g>
+          )}
+          {player.rating && <text x="48" y="70" textAnchor="middle" fontSize="36" fontWeight="900" fill="#1c0f04">{player.rating}</text>}
+          <rect x="25" y="200" width="190" height="5" fill={color || '#78350f'} />
+          <text x="120" y="244" textAnchor="middle" fontSize="34" fontWeight="900" fill="#1c0f04"
+            {...(name.length > 11 ? { textLength: 188, lengthAdjust: 'spacingAndGlyphs' } : {})}>
+            {name}
+          </text>
+          <text x="120" y="284" textAnchor="middle" fontSize="28" fontWeight="900" fill="#451a03">{player.position}</text>
+        </>
       )}
-      <div className="flex-1 w-full flex items-center justify-center px-1 pt-2 relative z-10">
-        <span className="text-[11px] md:text-sm font-black text-white text-center leading-tight" style={{ textShadow: '0 2px 4px rgba(0,0,0,0.9)' }}>
-          {player.name}
-        </span>
-      </div>
-      <div className="w-full bg-black/60 backdrop-blur-sm py-1 flex justify-center relative z-10">
-        <span className="text-[8px] md:text-[10px] font-black text-black bg-[#F5B942] px-2 py-0.5 rounded">
-          {player.position}
-        </span>
-      </div>
-    </div>
-  );
 
-  const renderBackCard = () => (
-    <div
-      className="w-full h-full rounded-xl flex items-center justify-center"
-      style={{ 
-        backgroundColor: C.panel,
-        border: `2px solid ${C.teal}40`,
-        boxShadow: `0 10px 20px rgba(0,0,0,0.8), 0 0 15px ${C.teal}50`,
-      }}
-    >
-      <FaUserSecret className="text-white/20 text-3xl md:text-4xl" />
-    </div>
-  );
+      {type === 'back' && <text x="120" y="200" textAnchor="middle" fontSize="120" fontWeight="900" fill="rgba(255,255,255,.2)">?</text>}
 
-  const renderSlot = (id, label) => {
+      {type === 'empty' && (
+        <>
+          <text x="120" y="155" textAnchor="middle" fontSize="40" fontWeight="900" fill="#F3EAD7" opacity=".75">{label}</text>
+          {canAdd && <text x="120" y="230" textAnchor="middle" fontSize="80" fill="#14B8A6">+</text>}
+        </>
+      )}
+    </svg>
+  );
+}
+
+// أماكن اللاعيبة: x و y نسبة من الملعب، s حجم العمق
+const SPOTS = [
+  { id: 'ATT1', label: 'هجوم', x: 68, y: 40, s: 0.90 },
+  { id: 'ATT2', label: 'هجوم', x: 32, y: 40, s: 0.90 },
+  { id: 'MID1', label: 'وسط', x: 72, y: 59, s: 0.94 },
+  { id: 'MID2', label: 'وسط', x: 28, y: 59, s: 0.94 },
+  { id: 'DEF1', label: 'دفاع', x: 76, y: 79, s: 1 },
+  { id: 'DEF2', label: 'دفاع', x: 24, y: 79, s: 1 },
+  { id: 'GK', label: 'حارس', x: 50, y: 88, s: 1.04 },
+];
+
+const Pitch = ({ squad, color, logo, onPlace, showDetails, teamId, revealedSlots = [], isAuctioneer = false, onReveal }) => {
+  const renderCard = (id, label) => {
     const player = squad?.[id];
-    const revealed = isCardRevealed(id);
-    const canFlip = isAuctioneer && showDetails && player && !revealed;
-
-    const handleClick = () => {
-      if (canFlip && onReveal) {
-        onReveal(teamId, id);
-      } else if (!player && onPlace) {
-        onPlace(id);
-      }
-    };
+    const revealed = revealedSlots.includes(`${teamId}-${id}`);
+    const canReveal = isAuctioneer && showDetails && player && !revealed;
+    const faceUp = isAuctioneer || revealed;
 
     return (
-      <div 
-        onClick={handleClick}
-        className={`relative w-[72px] h-[100px] md:w-24 md:h-32 flex justify-center transition-all duration-300 
-          ${canFlip ? 'cursor-pointer' : ''}
-          ${!player && onPlace ? 'cursor-pointer hover:scale-105 hover:shadow-[0_0_20px_rgba(20,184,166,0.6)]' : ''}`}
+      <div
+        onClick={() => { if (canReveal) onReveal?.(teamId, id); else if (!player) onPlace?.(id); }}
+        className={`relative w-full ${canReveal || (!player && onPlace) ? 'cursor-pointer active:scale-95 transition-transform' : ''}`}
       >
-        {player ? (
-          <div className="relative w-full h-full">
-            {isAuctioneer && showDetails && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (!revealed && onReveal) onReveal(teamId, id);
-                }}
-                disabled={revealed}
-                className={`absolute -top-3 left-1/2 -translate-x-1/2 z-30 px-2 py-0.5 rounded-full text-[8px] md:text-[9px] font-black whitespace-nowrap shadow-md transition-all ${
-                  revealed
-                    ? 'bg-[#14B8A6] text-[#0B0B0F] cursor-default'
-                    : 'bg-[#F5B942] text-[#0B0B0F] hover:scale-110 cursor-pointer'
-                }`}
-              >
-                {revealed ? 'تم ✓' : 'اقلب الكارت'}
-              </button>
-            )}
-
-            {isAuctioneer ? (
-              <div className="w-full h-full">{renderFrontCard(player)}</div>
-            ) : (
-              <AnimatePresence mode="wait">
-                {revealed ? (
-                  <motion.div
-                    key="front"
-                    initial={{ rotateY: 90, opacity: 0, scale: 0.9 }}
-                    animate={{ rotateY: 0, opacity: 1, scale: 1 }}
-                    exit={{ rotateY: -90, opacity: 0 }}
-                    transition={{ duration: 0.5, type: 'spring', stiffness: 120, damping: 14 }}
-                    className="w-full h-full"
-                  >
-                    {renderFrontCard(player)}
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="back"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="w-full h-full"
-                  >
-                    {renderBackCard()}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            )}
-          </div>
+        {!player ? (
+          <FutCard type="empty" label={label} canAdd={!!onPlace} />
         ) : (
-          <div 
-            className={`w-full h-full rounded-xl flex flex-col items-center justify-center border-2 transition-all bg-black/60 backdrop-blur-sm pointer-events-none
-              ${onPlace ? 'border-[#14B8A6] shadow-[0_0_15px_rgba(20,184,166,0.3)] border-dashed' : 'border-[#14B8A6]/30 shadow-[inset_0_0_10px_rgba(20,184,166,0.1)]'}`}
-          >
-            <span className="text-[11px] md:text-xs font-bold text-[#F3EAD7]/70">{label}</span>
-            {onPlace && <span className="text-[#14B8A6] text-2xl font-light mt-1">+</span>}
-          </div>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div key={faceUp ? 'front' : 'back'}
+              initial={{ rotateY: 90 }} animate={{ rotateY: 0 }} exit={{ rotateY: -90 }}
+              transition={{ duration: 0.25 }}>
+              <FutCard type={faceUp ? 'front' : 'back'} player={player} color={color} />
+            </motion.div>
+          </AnimatePresence>
+        )}
+        {isAuctioneer && showDetails && player && (
+          <span className={`absolute -top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full text-[9px] font-black whitespace-nowrap text-[#0B0B0F] ${revealed ? 'bg-[#14B8A6]' : 'bg-[#F5B942]'}`}>
+            {revealed ? 'تم ✓' : 'اقلب'}
+          </span>
         )}
       </div>
     );
   };
 
-  const coachPlayer = squad?.['COACH'];
-  const coachRevealed = isCardRevealed('COACH');
-  const coachCanFlip = isAuctioneer && showDetails && coachPlayer && !coachRevealed;
-
-  const handleCoachClick = () => {
-    if (coachCanFlip && onReveal) {
-      onReveal(teamId, 'COACH');
-    } else if (!coachPlayer && onPlace) {
-      onPlace('COACH');
-    }
-  };
-
-  const renderCoachFront = (player) => (
-    <div 
-      className="w-full h-full rounded-full flex items-center justify-center overflow-hidden"
-      style={{ 
-        background: 'linear-gradient(135deg, #F5B942 0%, #0B0B0F 100%)',
-        border: `2px solid ${C.gold}`,
-        boxShadow: `0 0 20px ${C.gold}80`
-      }}
-    >
-      <div className="flex flex-col items-center justify-center px-1">
-        <span className="text-[10px] md:text-xs font-black text-white text-center leading-tight" style={{ textShadow: '0 2px 4px rgba(0,0,0,0.9)' }}>
-          {player.name}
-        </span>
-        <span className="text-[7px] md:text-[8px] text-black/60 bg-white/40 px-1.5 rounded mt-0.5 font-black">مدرب</span>
-      </div>
-    </div>
-  );
-
   return (
-    <div className="w-full flex flex-col items-center py-4">
-      <div className="mb-5 z-20">
-        <div 
-           onClick={handleCoachClick}
-           className={`relative w-24 h-24 flex justify-center items-center transition-all duration-300 
-             ${coachCanFlip ? 'cursor-pointer' : ''}
-             ${!coachPlayer && onPlace ? 'cursor-pointer hover:scale-105' : ''}`}
-        >
-           {coachPlayer ? (
-             <div className="relative w-full h-full">
-               {isAuctioneer && showDetails && (
-                 <button
-                   onClick={(e) => {
-                     e.stopPropagation();
-                     if (!coachRevealed && onReveal) onReveal(teamId, 'COACH');
-                   }}
-                   disabled={coachRevealed}
-                   className={`absolute -bottom-2 left-1/2 -translate-x-1/2 z-30 px-2 py-0.5 rounded-full text-[8px] md:text-[9px] font-black whitespace-nowrap shadow-md transition-all ${
-                     coachRevealed
-                       ? 'bg-[#14B8A6] text-[#0B0B0F] cursor-default'
-                       : 'bg-[#F5B942] text-[#0B0B0F] hover:scale-110 cursor-pointer'
-                   }`}
-                 >
-                   {coachRevealed ? 'تم ✓' : 'اقلب الكارت'}
-                 </button>
-               )}
-               {isAuctioneer ? (
-                 <div className="w-full h-full">{renderCoachFront(coachPlayer)}</div>
-               ) : (
-                 <AnimatePresence mode="wait">
-                   {coachRevealed ? (
-                     <motion.div
-                       key="front"
-                       initial={{ rotateY: 90, opacity: 0, scale: 0.9 }}
-                       animate={{ rotateY: 0, opacity: 1, scale: 1 }}
-                       exit={{ rotateY: -90, opacity: 0 }}
-                       transition={{ duration: 0.5, type: 'spring', stiffness: 120, damping: 14 }}
-                       className="w-full h-full"
-                     >
-                       {renderCoachFront(coachPlayer)}
-                     </motion.div>
-                   ) : (
-                     <motion.div
-                       key="back"
-                       initial={{ opacity: 0 }}
-                       animate={{ opacity: 1 }}
-                       exit={{ opacity: 0 }}
-                       className="w-full h-full rounded-full flex items-center justify-center"
-                       style={{ 
-                         backgroundColor: '#0B0B0F',
-                         border: `2px solid ${C.gold}50`,
-                         boxShadow: `0 0 20px ${C.gold}20`,
-                       }}
-                     >
-                       <FaUserSecret className="text-white/20 text-2xl" />
-                     </motion.div>
-                   )}
-                 </AnimatePresence>
-               )}
-             </div>
-           ) : (
-             <div className="absolute inset-0 bg-[#0B0B0F]/90 rounded-full border-2 border-[#F5B942]/50 flex flex-col items-center justify-center pointer-events-none overflow-hidden">
-               <FaUser className="text-[#F5B942]/50 mb-1 text-lg" />
-               <span className="text-[10px] font-bold text-[#F5B942]/50">مدرب</span>
-               {onPlace && <span className="text-[#F5B942] text-lg font-light">+</span>}
-             </div>
-           )}
+    <div className="w-full max-w-[460px] mx-auto py-3">
+      <div className="w-[19%] mx-auto relative z-10 translate-y-[190px] translate-x-[190px]">{renderCard('COACH', 'مدرب')}</div>
+
+      <div className="relative w-full" style={{ aspectRatio: '3 / 4.6' }}>
+        {/* أرضية الملعب المايلة */}
+        <div className="absolute inset-x-0 bottom-0 top-[4%] rounded-2xl overflow-hidden pointer-events-none"
+          style={{
+            transform: 'perspective(900px) rotateX(32deg)',
+            transformOrigin: 'bottom center',
+            background: 'repeating-linear-gradient(0deg,#146c37 0 10%,#105c2e 10% 20%)',
+            boxShadow: '0 0 40px 8px rgba(20,184,166,.35), inset 0 0 60px rgba(0,0,0,.55)',
+          }}>
+          {logo && <img src={logo} alt="" referrerPolicy="no-referrer" className="absolute inset-0 m-auto w-1/2 opacity-30" />}
+          <div className="absolute inset-3 border-2 border-white/40" />
+          <div className="absolute inset-x-3 top-1/2 h-0.5 bg-white/40" />
+          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[30%] aspect-square rounded-full border-2 border-white/40" />
+          <div className="absolute top-3 left-1/4 w-1/2 h-[14%] border-2 border-t-0 border-white/40" />
+          <div className="absolute bottom-3 left-1/4 w-1/2 h-[14%] border-2 border-b-0 border-white/40" />
         </div>
+
+        {/* الكروت واقفة فوق الملعب */}
+        {SPOTS.map((p) => (
+          <div key={p.id} className="absolute -translate-x-1/2 -translate-y-1/2"
+            style={{ left: `${p.x}%`, top: `${p.y}%`, width: `${21 * p.s}%`, zIndex: Math.round(p.y) }}>
+            <div className="absolute -bottom-1 inset-x-1 h-3 rounded-full bg-black/60 blur-sm" />
+            {renderCard(p.id, p.label)}
+          </div>
+        ))}
       </div>
-
-      <motion.div 
-        initial={{ scale: 0.95, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 0.5, type: 'spring' }}
-        className="relative w-[95vw] max-w-[420px] aspect-[2/3] rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.8)] overflow-visible"
-        style={{ 
-          background: `linear-gradient(180deg, ${C.pitch} 0%, #020a05 100%)`,
-          border: `2px solid ${C.teal}40`,
-        }}
-      >
-        <div className="absolute inset-0 overflow-hidden rounded-2xl pointer-events-none">
-          {logo && (
-            <div className="absolute inset-0 flex items-center justify-center opacity-10">
-              <img src={logo} alt="Team Logo" referrerPolicy="no-referrer" className="w-[320px] h-[370px] rounded-md" onError={(e) => e.target.style.display = 'none'} />
-            </div>
-          )}
-          <div className="absolute inset-3 border-2 border-[#14B8A6]/30 rounded-sm shadow-[inset_0_0_20px_rgba(20,184,166,0.1)]" />
-          <div className="absolute top-1/2 left-3 right-3 h-0.5 bg-[#14B8A6]/30 shadow-[0_0_10px_rgba(20,184,166,0.4)]" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-32 h-32 border-2 border-[#14B8A6]/30 rounded-full shadow-[0_0_15px_rgba(20,184,166,0.2)]" />
-          <div className="absolute top-3 left-1/2 -translate-x-1/2 w-56 h-24 border-2 border-[#14B8A6]/30 border-t-0 shadow-[0_5px_15px_rgba(20,184,166,0.1)]" />
-          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 w-56 h-24 border-2 border-[#14B8A6]/30 border-b-0 shadow-[0_-5px_15px_rgba(20,184,166,0.1)]" />
-        </div>
-
-        <div className="absolute inset-0 flex flex-col justify-between py-8">
-          <div className="flex justify-around px-2 md:px-4">{renderSlot('ATT1', 'هجوم')}{renderSlot('ATT2', 'هجوم')}</div>
-          <div className="flex justify-around px-2 md:px-4">{renderSlot('MID1', 'وسط')}{renderSlot('MID2', 'وسط')}</div>
-          <div className="flex justify-around px-2 md:px-4">{renderSlot('DEF1', 'دفاع')}{renderSlot('DEF2', 'دفاع')}</div>
-          <div className="flex justify-center">{renderSlot('GK', 'حارس')}</div>
-        </div>
-      </motion.div>
     </div>
   );
 };
@@ -367,7 +234,6 @@ export default function FootballAuctionRound({ socket, roomCode, players, player
   const [state, setState] = useState(null);
   const [bidInput, setBidInput] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
-  const [timer, setTimer] = useState(20);
   const initEmitted = useRef(false);
   const errorTimeoutRef = useRef(null);
 
@@ -388,7 +254,7 @@ export default function FootballAuctionRound({ socket, roomCode, players, player
   };
 
   useEffect(() => {
-    const onState = (s) => { setState(s); setTimer(s.timer || 20); };
+    const onState = (s) => setState(s);;
     const onError = (e) => showError(e.message);
     socket.on('football_auction_state', onState);
     socket.on('fa_error', onError);
@@ -402,12 +268,6 @@ export default function FootballAuctionRound({ socket, roomCode, players, player
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [socket, isAdmin, roomCode]);
-
-  useEffect(() => {
-    let interval;
-    if (state?.phase === 'bidding' && timer > 0) interval = setInterval(() => setTimer(t => t - 1), 1000);
-    return () => clearInterval(interval);
-  }, [state?.phase, timer]);
 
   useEffect(() => {
     if (state?.phase === 'bidding' && state?.musicPlaying && !isAuctioneer) {
@@ -456,8 +316,8 @@ export default function FootballAuctionRound({ socket, roomCode, players, player
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-[#0B0B0F] text-[#F3EAD7] overflow-hidden" style={{ fontFamily: uiFont, direction: 'rtl' }}>
-      <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
+    <div className="fixed inset-0   z-40 flex flex-col  bg-[#0B0B0F] text-[#F3EAD7] overflow-hidden" style={{ fontFamily: uiFont, direction: 'rtl' }}>
+      <div className="absolute  inset-0 flex items-center justify-center pointer-events-none z-0 ">
         <FaFutbol className="text-[80vw] md:text-[50vw] text-white/[0.02] drop-shadow-2xl" />
       </div>
 
@@ -477,7 +337,7 @@ export default function FootballAuctionRound({ socket, roomCode, players, player
         )}
       </AnimatePresence>
 
-      <div className="relative z-10 flex-1 overflow-y-auto pb-10 pt-16">
+      <div className="relative z-10 flex-1 overflow-y-auto pb-10 pt-16 mazad-kora-scroll">
         {state.phase === 'setup' && state.bidders && (
           <div className="max-w-5xl mx-auto p-4 flex flex-col items-center justify-center min-h-[85vh]">
             <h2 className="text-3xl md:text-4xl font-black mb-10 text-transparent bg-clip-text bg-gradient-to-r from-[#F5B942] to-[#14B8A6]">تجهيز الفرق</h2>
@@ -723,14 +583,6 @@ export default function FootballAuctionRound({ socket, roomCode, players, player
                    <h2 className="text-2xl md:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-[#F5B942] to-[#14B8A6] mb-2 text-center">مزاد الكورة</h2>
                 )}
 
-                {state.phase === 'bidding' && (
-                  <div className="flex justify-center w-full mb-2">
-                    <div className="flex items-center gap-3 text-3xl md:text-4xl font-black text-[#F5B942] bg-[#14151A] px-8 md:px-10 py-3 md:py-4 rounded-2xl border border-[#F5B942]/20 shadow-[0_0_30px_rgba(245,185,66,0.1)]">
-                      <FaClock className={timer <= 5 ? 'animate-pulse text-[#FF3B3B]' : ''} /> 
-                      <span className={timer <= 5 ? 'text-[#FF3B3B]' : ''}>{timer}</span>
-                    </div>
-                  </div>
-                )}
 
                 {state.phase === 'bidding' && isAuctioneer && (
                   <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="flex flex-col items-center justify-center w-full">

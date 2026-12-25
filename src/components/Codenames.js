@@ -6,23 +6,26 @@ import { motion, AnimatePresence } from 'framer-motion';
 // Palette: #F8FAFC  #2C99D5  #EB2F33  (+ #080F1B حبر, #D8C3A0 رملي, #FFD21F هايلايتر)
 // =====================================================
 const C = {
-  paper: '#F8FAFC',
-  paper2: '#EDF1F5',
-  card: '#FFFFFF',
-  line: '#D5DCE5',
-  lineDeep: '#BFC9D6',
-  ink: '#080F1B',
-  inkDim: '#4A5568',
-  inkMute: '#7B8798',
-  red: '#EB2F33',
-  redDeep: '#B3191D',
-  redTint: '#FDE8E9',
+  paper: '#1F2A44',      // خلفية كحلي دافي
+  paper2: '#E9DFC6',     // درجة أغمق من الكريمي جوه الكروت
+  card: '#F3EAD7',       // كريمي
+  tile: '#FBF6EA',       // بطاقة الكلمة قبل ما تتكشف
+  line: '#D9CDB2',
+  lineDeep: '#BFB08F',
+  ink: '#1F2A44',
+  inkDim: '#4B5675',
+  inkMute: '#6A7290',
+  onBg: '#F3EAD7',       // نص مباشرة على الخلفية
+  onBgDim: '#AEB6CC',
+  red: '#FF3B3B',
+  redDeep: '#B81F1F',
+  redTint: '#F6D5C8',
   blue: '#2C99D5',
   blueDeep: '#1A6E9C',
-  blueTint: '#E2F2FA',
-  sand: '#D8C3A0',
-  sandDeep: '#A8926B',
-  sandTint: '#F4EDDF',
+  blueTint: '#CFE2E3',
+  sand: '#CDB88F',
+  sandDeep: '#9C8760',
+  sandTint: '#E9DFC6',
   gold: '#FFD21F',
   goldDeep: '#C9A100',
 };
@@ -94,9 +97,13 @@ const BackgroundFX = () => (
       className="absolute inset-0"
       style={{
         background: C.paper,
-        backgroundImage: `radial-gradient(${C.line} 1.2px, transparent 1.2px)`,
+        backgroundImage: `radial-gradient(#2E3B5F 1.2px, transparent 1.2px)`,
         backgroundSize: '22px 22px',
       }}
+    />
+    <div
+      className="absolute inset-0"
+      style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(243,234,215,0.10), transparent 60%), radial-gradient(ellipse at 50% 100%, rgba(0,0,0,0.35), transparent 60%)' }}
     />
     <div className="absolute top-0 inset-x-0 h-1.5 flex">
       <div className="flex-1" style={{ background: C.red }} />
@@ -113,32 +120,68 @@ const BTN = {
   red:   { bg: C.red,  fg: '#fff',  bd: C.red,      sh: C.redDeep },
   blue:  { bg: C.blue, fg: '#fff',  bd: C.blue,     sh: C.blueDeep },
   gold:  { bg: C.gold, fg: C.ink,   bd: C.gold,     sh: C.goldDeep },
-  ghost: { bg: '#fff', fg: C.ink,   bd: C.lineDeep, sh: C.lineDeep },
+  ghost: { bg: C.tile, fg: C.ink,   bd: C.lineDeep, sh: '#A89B7C' },
 };
-const VARIANT_MAP = { primary: 'ink', success: 'ink', amber: 'gold', neutral: 'ghost' };
+const VARIANT_MAP = { primary: 'gold', success: 'gold', amber: 'gold', neutral: 'ghost' };
 const SIZES = {
   sm: 'px-3 py-1.5 text-xs',
   md: 'px-5 py-2.5 text-sm',
   lg: 'px-7 py-3.5 text-base',
 };
 
+// الزرار المقفول: عنصر عادي (مش <button disabled>) عشان مفيش CSS عام يخفيه،
+// وبلون صلب واضح دايمًا — باين من غير ما حد يقف عليه.
+const LockedButton = ({ children, size = 'md', className = '' }) => (
+  <div
+    role="button"
+    aria-disabled="true"
+    tabIndex={-1}
+    className={`relative rounded-xl font-extrabold select-none cursor-not-allowed ${SIZES[size]} ${className}`}
+    style={{
+      display: 'block',
+      opacity: 1,
+      visibility: 'visible',
+      background: '#3A4768',
+      color: '#E3E7F2',
+      border: '2px dashed #8C98BA',
+      boxShadow: '0 0 0 1px rgba(0,0,0,0.25)',
+      textAlign: 'center',
+    }}
+  >
+    <span className="flex items-center justify-center gap-2">
+      <span aria-hidden>🔒</span>
+      {children}
+    </span>
+  </div>
+);
+
 const GlassButton = ({ children, onClick, disabled, variant = 'primary', size = 'md', className = '' }) => {
   const v = BTN[VARIANT_MAP[variant] || variant] || BTN.ink;
+  if (disabled) return <LockedButton size={size} className={className}>{children}</LockedButton>;
+  // الزرار المقفول لسه باين وواضح (مش بيختفي) — بس مش بيتضغط
+  const style = disabled
+    ? {
+        background: '#3A4768',
+        color: '#C9CEDD',
+        border: '2px dashed #6C7898',
+        boxShadow: 'none',
+      }
+    : {
+        background: v.bg,
+        color: v.fg,
+        border: `2px solid ${v.bd}`,
+        boxShadow: `0 4px 0 ${v.sh}`,
+      };
   return (
     <motion.button
       whileHover={!disabled ? { y: -1 } : {}}
       whileTap={!disabled ? { y: 3, boxShadow: `0 1px 0 ${v.sh}` } : {}}
-      onClick={onClick}
+      onClick={disabled ? undefined : onClick}
       disabled={disabled}
-      className={`rounded-xl font-extrabold ${SIZES[size]} ${
-        disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
+      className={`relative rounded-xl font-extrabold ${SIZES[size]} ${
+        disabled ? 'cursor-not-allowed' : 'cursor-pointer'
       } ${className}`}
-      style={{
-        background: v.bg,
-        color: v.fg,
-        border: `2px solid ${v.bd}`,
-        boxShadow: disabled ? 'none' : `0 4px 0 ${v.sh}`,
-      }}
+      style={style}
     >
       <span className="flex items-center justify-center gap-2">{children}</span>
     </motion.button>
@@ -153,8 +196,9 @@ const GlassCard = ({ children, className = '', accent = null }) => (
     className={`relative rounded-2xl ${className}`}
     style={{
       background: C.card,
+      color: C.ink,
       border: `2px solid ${accent || C.line}`,
-      boxShadow: `0 4px 0 ${accent ? accent + '66' : C.line}`,
+      boxShadow: `0 4px 0 ${accent ? accent + '88' : '#121A30'}`,
     }}
   >
     {children}
@@ -197,14 +241,14 @@ const CELL = {
   red:      { bg: C.red,  fg: '#fff', tint: C.redTint,  edge: C.red,      sh: C.redDeep },
   blue:     { bg: C.blue, fg: '#fff', tint: C.blueTint, edge: C.blue,     sh: C.blueDeep },
   neutral:  { bg: C.sand, fg: C.ink,  tint: C.sandTint, edge: C.sand,     sh: C.sandDeep },
-  assassin: { bg: C.ink,  fg: '#fff', tint: C.ink,      edge: C.ink,      sh: '#000' },
+  assassin: { bg: '#0B0B0F', fg: '#fff', tint: '#0B0B0F', edge: '#0B0B0F', sh: '#000' },
 };
 
 const WordCell = ({ cell, canSeeColors, canGuess, onGuess }) => {
   const revealed = cell.revealed;
   const S = CELL[cell.color];
 
-  let bg = '#fff', fg = C.ink, bd = C.line, sh = C.lineDeep;
+  let bg = C.tile, fg = C.ink, bd = C.line, sh = C.lineDeep;
   if (revealed && S) {
     bg = S.bg; fg = S.fg; bd = S.bg; sh = S.sh;
   } else if (canSeeColors && S) {
@@ -397,7 +441,7 @@ const ChatPanel = ({ chat, onSend, me, players, isMobileOpen, onClose }) => {
                 placeholder="اكتب رسالة..."
                 maxLength={200}
                 className="flex-1 rounded-xl px-3 py-2 text-sm outline-none transition"
-                style={{ background: '#fff', border: `2px solid ${C.line}`, color: C.ink }}
+                style={{ background: C.tile, border: `2px solid ${C.line}`, color: C.ink }}
                 onFocus={(e) => (e.target.style.borderColor = C.ink)}
                 onBlur={(e) => (e.target.style.borderColor = C.line)}
               />
@@ -776,7 +820,7 @@ export default function Codenames({
 
   if (!state) {
     return (
-      <div dir="rtl" className="cn-root relative min-h-screen flex items-center justify-center" style={{ color: C.ink }}>
+      <div dir="rtl" className="cn-root relative min-h-screen flex items-center justify-center" style={{ color: C.onBg }}>
         <FontStyle />
         <BackgroundFX />
         <div className="relative text-center">
@@ -786,7 +830,7 @@ export default function Codenames({
             animate={{ rotate: 360 }}
             transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
           />
-          <p className="font-bold" style={{ color: C.inkDim }}>جاري التحميل...</p>
+          <p className="font-bold" style={{ color: C.onBgDim }}>جاري التحميل...</p>
         </div>
       </div>
     );
@@ -856,7 +900,7 @@ export default function Codenames({
               onClick={() => setRulesOpen(true)}
               whileTap={{ scale: 0.92 }}
               className="rounded-lg px-2.5 py-1 text-[11px] font-extrabold flex items-center gap-1"
-              style={{ background: '#fff', border: `2px solid ${C.ink}`, color: C.ink }}
+              style={{ background: C.tile, border: `2px solid ${C.ink}`, color: C.ink }}
               title="قواعد اللعب"
             >
               <span>📖</span>
@@ -937,7 +981,7 @@ export default function Codenames({
                       <button
                         onClick={() => emit('cn_remove_captain', { team: teamKey })}
                         className="text-[10px] font-extrabold px-2 py-0.5 rounded"
-                        style={{ background: '#fff', color: C.redDeep, border: `1.5px solid ${C.red}` }}
+                        style={{ background: C.tile, color: C.redDeep, border: `1.5px solid ${C.red}` }}
                       >
                         إزالة
                       </button>
@@ -1029,7 +1073,7 @@ export default function Codenames({
           </GlassButton>
         )}
         {!isAdmin && (
-          <p className="text-center text-sm italic" style={{ color: C.inkMute }}>
+          <p className="text-center text-sm italic" style={{ color: C.onBgDim }}>
             في انتظار المُيسّر يبدأ اللعبة...
           </p>
         )}
@@ -1122,7 +1166,7 @@ export default function Codenames({
                       />
                       <div
                         className="flex items-center gap-2 rounded-xl px-3"
-                        style={{ background: '#fff', border: `2px solid ${C.ink}` }}
+                        style={{ background: C.tile, border: `2px solid ${C.ink}` }}
                       >
                         <span className="text-xs font-bold" style={{ color: C.inkDim }}>الرقم:</span>
                         <select
@@ -1212,12 +1256,12 @@ export default function Codenames({
 
             {canSeeColors && (
               <div className="mt-4 text-center">
-                <p className="text-xs font-bold" style={{ color: C.inkMute }}>👑 أنت الكابتن — بتشوف الألوان</p>
+                <p className="text-xs font-bold" style={{ color: C.onBgDim }}>👑 أنت الكابتن — بتشوف الألوان</p>
               </div>
             )}
             {canGuess && (
               <div className="mt-4 text-center">
-                <p className="text-xs font-bold" style={{ color: C.inkMute }}>👀 مفيش ألوان — لازم تخمن من التلميح</p>
+                <p className="text-xs font-bold" style={{ color: C.onBgDim }}>👀 مفيش ألوان — لازم تخمن من التلميح</p>
               </div>
             )}
           </div>
@@ -1313,24 +1357,24 @@ export default function Codenames({
   // MAIN
   // ============================================================
   return (
-    <div dir="rtl" className="cn-root relative min-h-screen overflow-hidden" style={{ color: C.ink }}>
+    <div dir="rtl" className="cn-root relative min-h-screen overflow-hidden" style={{ color: C.onBg }}>
       <FontStyle />
       <BackgroundFX />
       {renderHUD()}
 
       <AnimatePresence mode="wait">
         {phase === 'lobby' && (
-          <motion.div key="lobby" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div key="lobby" className="relative z-10" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             {renderLobby()}
           </motion.div>
         )}
         {phase === 'playing' && (
-          <motion.div key="playing" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div key="playing" className="relative z-10" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             {renderBoard()}
           </motion.div>
         )}
         {phase === 'ended' && (
-          <motion.div key="ended" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div key="ended" className="relative z-10" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             {renderEnded()}
           </motion.div>
         )}

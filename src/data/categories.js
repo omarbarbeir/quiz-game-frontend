@@ -334,7 +334,22 @@ const categories = [
   },
 
   { id: 'reverse-audio', name: 'الصوت المعكوس', icon: '🎙️', subcategories: [] },
-  { id: 'football-auction', name: 'مزاد الكورة', icon: '⚽', subcategories: [] }
+  // { id: 'football-auction', name: 'مزاد الكورة', icon: '⚽', subcategories: [] },
+  {
+    id: 'penalty-duel',
+    name: 'ركلات الترجيح',
+    icon: '🥅',
+    colors: ['#16a34a', '#166534'],
+    subcategories: []
+  },
+  // { id: 'football-clubs', name: 'أندية اللاعبين', icon: '🏟️', colors: ['#1e3a8a', '#0e7490'], subcategories: [] },
+  // {
+  //   id: 'football-clues',
+  //   name: 'تخمين اللاعب',
+  //   icon: '⚽',
+  //   colors: ['#16a34a', '#166534'],
+  //   subcategories: []
+  // },
 
   // {
   //   id: 'court_game',

@@ -639,6 +639,7 @@ export default function MovieTacToeRound({ socket, roomCode, players, currentPla
   const [myTeamChat, setMyTeamChat] = useState([]);
   const [chatInput, setChatInput] = useState('');
   const [answerInput, setAnswerInput] = useState('');
+  const [hiddenModal, setHiddenModal] = useState(false); // 👈 جديد: إخفاء مودال الإجابة محليًا
 
   // Admin local state for setup
   const [captain1Id, setCaptain1Id] = useState('');
@@ -728,12 +729,19 @@ export default function MovieTacToeRound({ socket, roomCode, players, currentPla
   const draftPick = id => emit('mttt_draft_pick', { playerId: myId, pickedId: id });
   const claimSlot = (slot, d) => d.name.trim() && d.color &&
     emit('mttt_claim_solo_slot', { playerId: myId, slot, name: d.name, color: d.color });
-  const selectCell = i => emit('mttt_select_cell', { playerId: myId, cellIndex: i });
-  const selectCol = c => emit('mttt_select_col', { playerId: myId, col: c });
+  const selectCell = i => {
+    setHiddenModal(false); // 👈 لما يختار خانة جديدة، المودال يرجع يظهر
+    emit('mttt_select_cell', { playerId: myId, cellIndex: i });
+  };
+  const selectCol = c => {
+    setHiddenModal(false); // 👈 نفس الحكاية لـ C4
+    emit('mttt_select_col', { playerId: myId, col: c });
+  };
   const submitAnswer = () => {
     if (!answerInput.trim()) return;
     emit('mttt_submit_answer', { playerId: myId, text: answerInput });
     setAnswerInput('');
+    setHiddenModal(false); // 👈 احتياطي — يرجع يظهر لو حصلت جولة جديدة
   };
   const vote = ok => emit('mttt_vote', { playerId: myId, correct: ok });
   const sendChat = () => {
@@ -1201,21 +1209,59 @@ export default function MovieTacToeRound({ socket, roomCode, players, currentPla
 
       {/* ═════ الطبقة العائمة السفلية: إدخال الإجابة / الانتظار / التصويت ═════ */}
       <AnimatePresence>
-        {/* ---- Answer Input ---- */}
-        {game.phase === 'playing' && !isVoting && selectedCellIndex !== null && canActForMyTeam && (
+        {/* ---- Answer Input (Center Modal) ---- */}
+        {game.phase === 'playing' && !isVoting && selectedCellIndex !== null && canActForMyTeam && !hiddenModal && (
           <motion.div
             key="answer-overlay"
-            initial={{ opacity: 0, y: 60 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 60 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-            className="fixed left-0 right-0 bottom-0 z-[60] px-3 sm:px-4 pb-3 sm:pb-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="fixed inset-0 z-[60] flex items-center justify-center p-4"
             style={{
-              background: 'linear-gradient(to top, rgba(3,7,14,0.98) 0%, rgba(3,7,14,0.9) 60%, transparent 100%)',
-              paddingTop: 40,
+              background: 'radial-gradient(circle at 50% 50%, rgba(3,7,14,0.45), rgba(3,7,14,0.72))',
+              backdropFilter: 'blur(6px) saturate(1.25)',
+              WebkitBackdropFilter: 'blur(6px) saturate(1.25)',
             }}>
-            <GlassPanel accent={accent} className="p-4 max-w-xl mx-auto">
-              <div className="text-sm font-black mb-2 text-center" style={{ color: C.text }}>
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.9, opacity: 0, y: 20 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+              className="relative w-full max-w-xl rounded-2xl p-5 sm:p-6"
+              style={{
+                // liquid glass خفيف
+                background: `linear-gradient(145deg, rgba(${accent.rgb},0.14), rgba(17,31,54,0.58))`,
+                backdropFilter: 'blur(24px) saturate(1.6)',
+                WebkitBackdropFilter: 'blur(24px) saturate(1.6)',
+                border: `1px solid rgba(${accent.rgb},0.35)`,
+                boxShadow: `0 20px 60px rgba(0,0,0,0.55), 0 0 40px rgba(${accent.rgb},0.15), inset 0 1px 1px rgba(255,255,255,0.15)`,
+              }}>
+              {/* X Button */}
+              <button
+                onClick={() => setHiddenModal(true)}
+                aria-label="إغلاق"
+                className="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center font-black text-sm transition-all"
+                style={{
+                  background: 'rgba(0,0,0,0.35)',
+                  border: '1px solid rgba(255,255,255,0.15)',
+                  color: C.muted,
+                  cursor: 'pointer',
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.background = 'rgba(220,38,38,0.35)';
+                  e.currentTarget.style.color = '#fecaca';
+                  e.currentTarget.style.borderColor = 'rgba(220,38,38,0.6)';
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.background = 'rgba(0,0,0,0.35)';
+                  e.currentTarget.style.color = C.muted;
+                  e.currentTarget.style.borderColor = 'rgba(255,255,255,0.15)';
+                }}>
+                ✕
+              </button>
+
+              <div className="text-sm font-black mb-3 text-center pr-8" style={{ color: C.text }}>
                 <span style={{ color: active?.color }}>{selectedRowItem?.label}</span>
                 <span className="mx-2" style={{ color: C.dim }}>×</span>
                 <span style={{ color: active?.color }}>{selectedColItem?.label}</span>
@@ -1242,7 +1288,7 @@ export default function MovieTacToeRound({ socket, roomCode, players, currentPla
                   اعتماد
                 </GlassBtn>
               </div>
-            </GlassPanel>
+            </motion.div>
           </motion.div>
         )}
 

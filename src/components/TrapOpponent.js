@@ -2,20 +2,35 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 // =====================================================
-// 🎨 DESIGN TOKENS
+// 🎨 Design tokens — "ساحة المعركة" : كحلي عميق + أزرق/برتقالي + نعناعي للنجاح
+// Palettes: #080F1B #329DD2 #FF4C2B  +  #0B1426 #EEF2F6 #3DF5A6
 // =====================================================
-const TEAM = {
-  A: {
-    gradient: 'from-cyan-400 via-blue-500 to-indigo-500',
-    glowRgb: '34,211,238',
-    solid: '#22d3ee',
-  },
-  B: {
-    gradient: 'from-pink-400 via-fuchsia-500 to-purple-500',
-    glowRgb: '236,72,153',
-    solid: '#ec4899',
-  },
+const K = {
+  bg: '#080F1B',
+  panel: '#0B1426',
+  panel2: '#111C33',
+  line: '#1E2D4A',
+  lineHi: '#2E4570',
+  text: '#EEF2F6',
+  dim: '#8FA0B8',
+  mute: '#5B6B82',
+  mint: '#3DF5A6',
+  mintRgb: '61,245,166',
+  warn: '#FF4C2B',
 };
+
+const TEAM = {
+  A: { solid: '#329DD2', glowRgb: '50,157,210', dark: '#0E3A52' },
+  B: { solid: '#FF4C2B', glowRgb: '255,76,43', dark: '#591B0F' },
+};
+
+const FontStyle = () => (
+  <style>{`
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap');
+    .tr-root { font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; }
+    .tr-num { font-family: 'Space Grotesk', 'IBM Plex Sans Arabic', sans-serif; font-variant-numeric: tabular-nums; }
+  `}</style>
+);
 
 // =====================================================
 // 🔊 SOUND HOOK
@@ -83,33 +98,26 @@ function useSoundEffects() {
 }
 
 // =====================================================
-// 🌌 BACKGROUND
+// 🌌 BACKGROUND — شبكة خفيفة + وهج للفريق اللي بيجاوب
 // =====================================================
 const BackgroundFX = ({ answeringTeam }) => {
   const tint = answeringTeam ? TEAM[answeringTeam] : null;
 
   return (
     <div className="pointer-events-none fixed inset-0 overflow-hidden">
-      <div className="absolute inset-0 bg-[#050510]" />
-
-      <motion.div
-        className="absolute -top-1/4 -left-1/4 w-[70vw] h-[70vw] rounded-full opacity-40 blur-3xl"
-        style={{ background: 'radial-gradient(circle, #06b6d4 0%, transparent 65%)' }}
-        animate={{ x: [0, 80, 0], y: [0, 60, 0] }}
-        transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
+      <div className="absolute inset-0" style={{ background: K.bg }} />
+      <div
+        className="absolute inset-0"
+        style={{
+          backgroundImage: `linear-gradient(${K.line}55 1px, transparent 1px), linear-gradient(90deg, ${K.line}55 1px, transparent 1px)`,
+          backgroundSize: '56px 56px',
+          maskImage: 'radial-gradient(circle at 50% 30%, black 20%, transparent 75%)',
+          WebkitMaskImage: 'radial-gradient(circle at 50% 30%, black 20%, transparent 75%)',
+        }}
       />
-      <motion.div
-        className="absolute -bottom-1/4 -right-1/4 w-[70vw] h-[70vw] rounded-full opacity-40 blur-3xl"
-        style={{ background: 'radial-gradient(circle, #a855f7 0%, transparent 65%)' }}
-        animate={{ x: [0, -80, 0], y: [0, -60, 0] }}
-        transition={{ duration: 26, repeat: Infinity, ease: 'easeInOut' }}
-      />
-      <motion.div
-        className="absolute top-1/3 left-1/2 w-[50vw] h-[50vw] -translate-x-1/2 rounded-full opacity-25 blur-3xl"
-        style={{ background: 'radial-gradient(circle, #ec4899 0%, transparent 65%)' }}
-        animate={{ scale: [1, 1.25, 1], opacity: [0.2, 0.35, 0.2] }}
-        transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}
-      />
+      {/* خطين جانبيين بلون الفريقين */}
+      <div className="absolute inset-y-0 left-0 w-1" style={{ background: TEAM.A.solid, opacity: 0.7 }} />
+      <div className="absolute inset-y-0 right-0 w-1" style={{ background: TEAM.B.solid, opacity: 0.7 }} />
 
       <AnimatePresence>
         {tint && (
@@ -121,138 +129,108 @@ const BackgroundFX = ({ answeringTeam }) => {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.8 }}
             style={{
-              background: `radial-gradient(circle at center, rgba(${tint.glowRgb},0.10), transparent 70%)`,
+              background: `radial-gradient(ellipse at 50% 0%, rgba(${tint.glowRgb},0.16), transparent 60%)`,
             }}
           />
         )}
       </AnimatePresence>
-
-      <div
-        className="absolute inset-0 opacity-[0.04]"
-        style={{
-          backgroundImage:
-            'linear-gradient(rgba(255,255,255,0.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.6) 1px, transparent 1px)',
-          backgroundSize: '48px 48px',
-          maskImage: 'radial-gradient(circle at center, black 30%, transparent 80%)',
-          WebkitMaskImage: 'radial-gradient(circle at center, black 30%, transparent 80%)',
-        }}
-      />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,#050510_95%)]" />
     </div>
   );
 };
 
 // =====================================================
-// 💎 LIQUID GLASS BUTTON
+// 🔘 BUTTON — زرار بإطار وزوايا حادة
 // =====================================================
-const GlassButton = ({
-  children,
-  onClick,
-  disabled = false,
-  variant = 'primary',
-  size = 'md',
-  className = '',
-}) => {
-  const variants = {
-    primary: { c1: '#22d3ee', c2: '#a855f7', glow: '34,211,238' },
-    danger: { c1: '#ef4444', c2: '#ec4899', glow: '239,68,68' },
-    success: { c1: '#10b981', c2: '#22d3ee', glow: '16,185,129' },
-    amber: { c1: '#fbbf24', c2: '#f97316', glow: '251,191,36' },
-    neutral: { c1: '#64748b', c2: '#94a3b8', glow: '148,163,184' },
-  };
-  const v = variants[variant] || variants.primary;
-  const sizes = {
-    sm: 'px-4 py-2 text-sm',
-    md: 'px-6 py-3 text-base',
-    lg: 'px-8 py-4 text-lg',
-    xl: 'px-10 py-5 text-xl',
-  };
+const BTN = {
+  primary: { bg: K.mint, fg: K.bg, bd: K.mint, glow: K.mintRgb },
+  success: { bg: K.mint, fg: K.bg, bd: K.mint, glow: K.mintRgb },
+  danger: { bg: TEAM.B.solid, fg: K.bg, bd: TEAM.B.solid, glow: TEAM.B.glowRgb },
+  amber: { bg: K.text, fg: K.bg, bd: K.text, glow: '238,242,246' },
+  neutral: { bg: 'transparent', fg: K.dim, bd: K.lineHi, glow: '143,160,184' },
+};
+const SIZES = {
+  sm: 'px-4 py-2 text-sm',
+  md: 'px-6 py-3 text-base',
+  lg: 'px-8 py-4 text-lg',
+  xl: 'px-10 py-5 text-xl',
+};
 
+const GlassButton = ({ children, onClick, disabled = false, variant = 'primary', size = 'md', className = '' }) => {
+  const v = BTN[variant] || BTN.primary;
   return (
     <motion.button
-      whileHover={!disabled ? { scale: 1.04, y: -2 } : {}}
-      whileTap={!disabled ? { scale: 0.96 } : {}}
+      whileHover={!disabled ? { y: -2 } : {}}
+      whileTap={!disabled ? { scale: 0.97 } : {}}
       onClick={onClick}
       disabled={disabled}
-      className={`relative group ${
-        disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
-      } ${className}`}
+      className={`font-bold rounded-lg ${SIZES[size]} ${disabled ? 'opacity-35 cursor-not-allowed' : 'cursor-pointer'} ${className}`}
       style={{
-        boxShadow: !disabled ? `0 0 40px -12px rgba(${v.glow},0.5)` : 'none',
+        background: v.bg,
+        color: v.fg,
+        border: `1.5px solid ${v.bd}`,
+        boxShadow: !disabled && variant !== 'neutral' ? `0 0 24px -8px rgba(${v.glow},0.7)` : 'none',
       }}
     >
-      <span className="absolute inset-0 rounded-2xl overflow-hidden p-[1.5px]">
-        <motion.span
-          className="absolute inset-[-150%]"
-          style={{
-            background: `conic-gradient(from 0deg, transparent 0%, ${v.c1} 15%, ${v.c2} 30%, transparent 45%, transparent 100%)`,
-          }}
-          animate={{ rotate: 360 }}
-          transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
-        />
-        <span className="absolute inset-[1.5px] rounded-2xl bg-[#0a0a1a]" />
-      </span>
-
-      <span
-        className={`relative block rounded-2xl ${sizes[size]} font-bold text-white backdrop-blur-xl bg-white/[0.04] group-hover:bg-white/[0.08] transition-colors duration-300`}
-      >
-        <span className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/50 to-transparent" />
-        {children}
-      </span>
+      {children}
     </motion.button>
   );
 };
 
 // =====================================================
-// 🪟 GLASS CARD
+// 🪟 PANEL — لوحة مع أقواس زوايا (HUD)
 // =====================================================
-const GlassCard = ({ children, className = '', accent = null }) => (
-  <div
-    className={`relative rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-2xl overflow-hidden ${className}`}
-  >
-    {accent && (
-      <div
-        className="absolute inset-0 opacity-[0.07] pointer-events-none"
-        style={{
-          background: `radial-gradient(circle at top right, ${accent}, transparent 70%)`,
-        }}
-      />
-    )}
-    <span className="pointer-events-none absolute inset-0 rounded-3xl bg-gradient-to-br from-white/[0.06] via-transparent to-transparent" />
-    <span className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent" />
-    <div className="relative">{children}</div>
-  </div>
+const Corner = ({ pos, color }) => {
+  const base = { position: 'absolute', width: 14, height: 14, borderColor: color, pointerEvents: 'none' };
+  const map = {
+    tl: { top: -1, left: -1, borderTopWidth: 2, borderLeftWidth: 2, borderStyle: 'solid', borderRightWidth: 0, borderBottomWidth: 0 },
+    tr: { top: -1, right: -1, borderTopWidth: 2, borderRightWidth: 2, borderStyle: 'solid', borderLeftWidth: 0, borderBottomWidth: 0 },
+    bl: { bottom: -1, left: -1, borderBottomWidth: 2, borderLeftWidth: 2, borderStyle: 'solid', borderRightWidth: 0, borderTopWidth: 0 },
+    br: { bottom: -1, right: -1, borderBottomWidth: 2, borderRightWidth: 2, borderStyle: 'solid', borderLeftWidth: 0, borderTopWidth: 0 },
+  };
+  return <span style={{ ...base, ...map[pos] }} />;
+};
+
+const GlassCard = ({ children, className = '', accent = null }) => {
+  const edge = accent || K.lineHi;
+  return (
+    <div
+      className={`relative rounded-md ${className}`}
+      style={{
+        background: K.panel,
+        border: `1px solid ${accent ? accent + '55' : K.line}`,
+        boxShadow: accent ? `0 0 40px -20px ${accent}` : 'none',
+      }}
+    >
+      <Corner pos="tl" color={edge} />
+      <Corner pos="tr" color={edge} />
+      <Corner pos="bl" color={edge} />
+      <Corner pos="br" color={edge} />
+      <div className="relative">{children}</div>
+    </div>
+  );
+};
+
+// نقطة فريق صغيرة
+const TeamDot = ({ team, size = 10 }) => (
+  <span
+    className="inline-block shrink-0"
+    style={{ width: size, height: size, background: TEAM[team].solid, boxShadow: `0 0 10px ${TEAM[team].solid}` }}
+  />
 );
 
 // =====================================================
 // ⏱️ COUNTDOWN RING
 // =====================================================
-const CountdownRing = ({
-  value,
-  total,
-  size = 140,
-  color = '#22d3ee',
-  label,
-}) => {
+const CountdownRing = ({ value, total, size = 140, color = K.mint, label }) => {
   const radius = (size - 14) / 2;
   const circumference = 2 * Math.PI * radius;
   const progress = total > 0 ? Math.max(0, Math.min(1, value / total)) : 0;
   const dashoffset = circumference * (1 - progress);
 
   return (
-    <div
-      className="relative inline-flex items-center justify-center"
-      style={{ width: size, height: size }}
-    >
+    <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="absolute -rotate-90">
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          stroke="rgba(255,255,255,0.08)"
-          strokeWidth="4"
-          fill="none"
-        />
+        <circle cx={size / 2} cy={size / 2} r={radius} stroke={K.line} strokeWidth="3" fill="none" />
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -262,29 +240,22 @@ const CountdownRing = ({
           fill="none"
           strokeDasharray={circumference}
           strokeDashoffset={dashoffset}
-          strokeLinecap="round"
-          style={{
-            transition: 'stroke-dashoffset 0.3s linear',
-            filter: `drop-shadow(0 0 10px ${color})`,
-          }}
+          strokeLinecap="butt"
+          style={{ transition: 'stroke-dashoffset 0.3s linear', filter: `drop-shadow(0 0 6px ${color})` }}
         />
       </svg>
       <div className="relative z-10 text-center">
         <motion.div
           key={value}
-          initial={{ scale: 1.3, opacity: 0 }}
+          initial={{ scale: 1.25, opacity: 0.4 }}
           animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 0.25 }}
-          className="text-4xl font-black tabular-nums"
-          style={{ color }}
+          transition={{ duration: 0.2 }}
+          className="tr-num font-bold"
+          style={{ color, fontSize: size * 0.32, lineHeight: 1 }}
         >
           {value}
         </motion.div>
-        {label && (
-          <div className="text-[10px] text-slate-400 uppercase tracking-widest mt-0.5">
-            {label}
-          </div>
-        )}
+        {label && <div className="text-[10px] mt-0.5" style={{ color: K.mute }}>{label}</div>}
       </div>
     </div>
   );
@@ -293,7 +264,7 @@ const CountdownRing = ({
 // =====================================================
 // 🎲 DICE
 // =====================================================
-const Dice3D = ({ value, rolling, canRoll, onRoll, color = '#fbbf24' }) => {
+const Dice3D = ({ value, rolling, canRoll, onRoll, color = K.mint }) => {
   const dots = {
     1: [[50, 50]],
     2: [[30, 30], [70, 70]],
@@ -307,40 +278,26 @@ const Dice3D = ({ value, rolling, canRoll, onRoll, color = '#fbbf24' }) => {
     <motion.button
       onClick={canRoll ? onRoll : undefined}
       disabled={!canRoll}
-      whileHover={canRoll ? { scale: 1.06 } : {}}
-      whileTap={canRoll ? { scale: 0.94 } : {}}
-      className={`relative w-40 h-40 rounded-3xl p-[2px] ${
-        canRoll ? 'cursor-pointer' : ''
-      }`}
+      whileHover={canRoll ? { scale: 1.05 } : {}}
+      whileTap={canRoll ? { scale: 0.95 } : {}}
+      className={`relative w-36 h-36 sm:w-40 sm:h-40 ${canRoll ? 'cursor-pointer' : ''}`}
       style={{ perspective: 800 }}
     >
-      <span className="absolute inset-0 rounded-3xl overflow-hidden">
-        <motion.span
-          className="absolute inset-[-150%]"
-          style={{
-            background: `conic-gradient(from 0deg, transparent 0%, ${color} 15%, #ffffff 25%, ${color} 35%, transparent 50%, transparent 100%)`,
-          }}
-          animate={{ rotate: 360 }}
-          transition={{ duration: 3, repeat: Infinity, ease: 'linear' }}
-        />
-      </span>
-
       <motion.span
-        className="absolute inset-[2px] rounded-3xl bg-gradient-to-br from-[#0a0a1a] via-[#151530] to-[#0a0a1a] flex items-center justify-center overflow-hidden"
+        className="absolute inset-0 rounded-2xl flex items-center justify-center"
         animate={
           rolling
-            ? {
-                rotateY: [0, 360, 720],
-                rotateX: [0, 360, 720],
-                scale: [1, 1.15, 1],
-              }
+            ? { rotateY: [0, 360, 720], rotateX: [0, 360, 720], scale: [1, 1.12, 1] }
             : { rotateY: 0, rotateX: 0, scale: 1 }
         }
         transition={{ duration: rolling ? 0.9 : 0.4, ease: 'easeOut' }}
-        style={{ transformStyle: 'preserve-3d' }}
+        style={{
+          transformStyle: 'preserve-3d',
+          background: K.panel2,
+          border: `2px solid ${canRoll ? color : K.lineHi}`,
+          boxShadow: canRoll ? `0 0 36px -10px ${color}` : 'none',
+        }}
       >
-        <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/60 to-transparent" />
-
         {value != null && !rolling ? (
           <svg viewBox="0 0 100 100" className="w-24 h-24">
             {dots[value].map(([x, y], i) => (
@@ -353,12 +310,11 @@ const Dice3D = ({ value, rolling, canRoll, onRoll, color = '#fbbf24' }) => {
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 transition={{ delay: i * 0.05, type: 'spring', stiffness: 400 }}
-                style={{ filter: `drop-shadow(0 0 6px ${color})` }}
               />
             ))}
           </svg>
         ) : (
-          <span className="text-7xl opacity-40">🎲</span>
+          <span className="text-6xl opacity-30">🎲</span>
         )}
       </motion.span>
     </motion.button>
@@ -369,8 +325,8 @@ const Dice3D = ({ value, rolling, canRoll, onRoll, color = '#fbbf24' }) => {
 // 🎊 CONFETTI
 // =====================================================
 const Confetti = () => {
-  const colors = ['#22d3ee', '#a855f7', '#ec4899', '#fbbf24', '#10b981'];
-  const pieces = Array.from({ length: 80 });
+  const colors = [TEAM.A.solid, TEAM.B.solid, K.mint, K.text];
+  const pieces = Array.from({ length: 70 });
   return (
     <div className="pointer-events-none fixed inset-0 overflow-hidden z-20">
       {pieces.map((_, i) => {
@@ -383,26 +339,10 @@ const Confetti = () => {
           <motion.div
             key={i}
             className="absolute rounded-sm"
-            style={{
-              left: `${left}%`,
-              top: '-5%',
-              width: size,
-              height: size * 1.8,
-              background: color,
-            }}
+            style={{ left: `${left}%`, top: '-5%', width: size, height: size * 1.8, background: color }}
             initial={{ y: 0, rotate: 0, opacity: 1 }}
-            animate={{
-              y: '110vh',
-              rotate: 900 + Math.random() * 720,
-              opacity: [1, 1, 1, 0],
-            }}
-            transition={{
-              duration,
-              delay,
-              ease: 'easeIn',
-              repeat: Infinity,
-              repeatDelay: Math.random() * 2,
-            }}
+            animate={{ y: '110vh', rotate: 900 + Math.random() * 720, opacity: [1, 1, 1, 0] }}
+            transition={{ duration, delay, ease: 'easeIn', repeat: Infinity, repeatDelay: Math.random() * 2 }}
           />
         );
       })}
@@ -421,10 +361,7 @@ function useCountdown(phaseStartedAt, durationMs, active) {
       return;
     }
     const tick = () => {
-      const left = Math.max(
-        0,
-        Math.ceil((durationMs - (Date.now() - phaseStartedAt)) / 1000)
-      );
+      const left = Math.max(0, Math.ceil((durationMs - (Date.now() - phaseStartedAt)) / 1000));
       setRemaining(left);
     };
     tick();
@@ -435,12 +372,12 @@ function useCountdown(phaseStartedAt, durationMs, active) {
 }
 
 // =====================================================
-// 🎬 PHASE TRANSITION VARIANTS
+// 🎬 PHASE TRANSITION — fade + إزاحة بسيطة (من غير blur)
 // =====================================================
 const phaseVariants = {
-  initial: { opacity: 0, y: 30, scale: 0.96, filter: 'blur(8px)' },
-  animate: { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' },
-  exit: { opacity: 0, y: -30, scale: 0.96, filter: 'blur(8px)' },
+  initial: { opacity: 0, y: 16 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -16 },
 };
 
 const PhaseWrapper = ({ children, phaseKey }) => (
@@ -450,10 +387,15 @@ const PhaseWrapper = ({ children, phaseKey }) => (
     initial="initial"
     animate="animate"
     exit="exit"
-    transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+    transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
   >
     {children}
   </motion.div>
+);
+
+// عنوان صغير فوق الأقسام
+const Eyebrow = ({ children, color = K.mute }) => (
+  <p className="text-[11px] mb-1.5" style={{ color }}>{children}</p>
 );
 
 // =====================================================
@@ -536,8 +478,6 @@ export default function TrapOpponent({
     const serverName = state.teams[myTeamKey]?.name || '';
     if (!serverName) return;
 
-    // لو الاسم اللي جاي من السيرفر مختلف عن آخر واحد زامنّاه
-    // ولو مش بيكتب دلوقتي، نحدّث الـ input
     if (serverName !== lastSyncedTeamNameRef.current) {
       lastSyncedTeamNameRef.current = serverName;
       if (!isEditingTeamNameRef.current) {
@@ -553,21 +493,9 @@ export default function TrapOpponent({
     [socket, roomCode]
   );
 
-  const previewLeft = useCountdown(
-    state?.phaseStartedAt,
-    state?.phaseDurations?.preview,
-    state?.phase === 'preview'
-  );
-  const writingLeft = useCountdown(
-    state?.phaseStartedAt,
-    state?.phaseDurations?.writing,
-    state?.phase === 'writing'
-  );
-  const revealLeft = useCountdown(
-    state?.phaseStartedAt,
-    state?.phaseDurations?.reveal,
-    state?.phase === 'reveal'
-  );
+  const previewLeft = useCountdown(state?.phaseStartedAt, state?.phaseDurations?.preview, state?.phase === 'preview');
+  const writingLeft = useCountdown(state?.phaseStartedAt, state?.phaseDurations?.writing, state?.phase === 'writing');
+  const revealLeft = useCountdown(state?.phaseStartedAt, state?.phaseDurations?.reveal, state?.phase === 'reveal');
 
   useEffect(() => {
     if (!state) return;
@@ -607,23 +535,17 @@ export default function TrapOpponent({
 
   if (!state) {
     return (
-      <div
-        dir="rtl"
-        className="relative min-h-screen bg-[#050510] text-white flex items-center justify-center"
-      >
+      <div dir="rtl" className="tr-root relative min-h-screen flex items-center justify-center" style={{ color: K.text }}>
+        <FontStyle />
         <BackgroundFX answeringTeam={null} />
         <div className="relative z-10 text-center">
           <motion.div
-            className="w-16 h-16 rounded-full mx-auto mb-4"
-            style={{
-              border: '3px solid transparent',
-              borderTopColor: '#22d3ee',
-              borderRightColor: '#a855f7',
-            }}
+            className="w-14 h-14 rounded-full mx-auto mb-4"
+            style={{ border: '3px solid transparent', borderTopColor: TEAM.A.solid, borderRightColor: TEAM.B.solid }}
             animate={{ rotate: 360 }}
             transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
           />
-          <p className="text-slate-400 tracking-wider">جاري تجهيز الساحة...</p>
+          <p style={{ color: K.dim }}>جاري تجهيز الساحة...</p>
         </div>
       </div>
     );
@@ -642,10 +564,7 @@ export default function TrapOpponent({
     <div className="relative z-10 max-w-6xl mx-auto px-4 pt-4">
       <GlassCard className="px-4 py-3">
         <div className="flex items-center justify-between gap-4">
-          <button
-            onClick={onExit}
-            className="text-slate-400 hover:text-white text-sm flex items-center gap-1 transition"
-          >
+          <button onClick={onExit} className="text-sm flex items-center gap-1 transition" style={{ color: K.dim }}>
             <span>←</span>
             <span>خروج</span>
           </button>
@@ -657,42 +576,28 @@ export default function TrapOpponent({
               const theme = TEAM[teamKey];
               return (
                 <React.Fragment key={teamKey}>
-                  {idx === 1 && <span className="text-slate-600 text-xl">—</span>}
-                  <motion.div
-                    className="relative text-center px-3 sm:px-5 py-2 rounded-2xl"
-                    animate={isAnswering ? { scale: [1, 1.05, 1] } : { scale: 1 }}
-                    transition={{ duration: 1.6, repeat: isAnswering ? Infinity : 0 }}
+                  {idx === 1 && <span className="text-xl" style={{ color: K.lineHi }}>:</span>}
+                  <div
+                    className="relative text-center px-3 sm:px-5 py-1.5 rounded"
+                    style={{
+                      background: isAnswering ? `rgba(${theme.glowRgb},0.14)` : 'transparent',
+                      borderBottom: `3px solid ${isAnswering ? theme.solid : K.line}`,
+                    }}
                   >
-                    {isAnswering && (
-                      <motion.span
-                        className="absolute inset-0 rounded-2xl"
-                        style={{
-                          background: `linear-gradient(135deg, rgba(${theme.glowRgb},0.25), transparent)`,
-                          boxShadow: `0 0 30px -8px rgba(${theme.glowRgb},0.9)`,
-                        }}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                      />
-                    )}
-                    <div className="relative">
-                      <p
-                        className={`text-[10px] uppercase tracking-widest ${
-                          isAnswering ? 'text-white' : 'text-slate-500'
-                        }`}
-                      >
-                        {t.name}
-                      </p>
-                      <motion.p
-                        key={t.score}
-                        initial={{ scale: 1.5, color: theme.solid }}
-                        animate={{ scale: 1, color: 'white' }}
-                        transition={{ duration: 0.4 }}
-                        className="text-2xl sm:text-3xl font-black tabular-nums"
-                      >
-                        {t.score}
-                      </motion.p>
-                    </div>
-                  </motion.div>
+                    <p className="text-[11px] flex items-center gap-1.5 justify-center" style={{ color: isAnswering ? K.text : K.mute }}>
+                      <TeamDot team={teamKey} size={7} />
+                      {t.name}
+                    </p>
+                    <motion.p
+                      key={t.score}
+                      initial={{ scale: 1.5, color: theme.solid }}
+                      animate={{ scale: 1, color: K.text }}
+                      transition={{ duration: 0.4 }}
+                      className="tr-num text-2xl sm:text-3xl font-bold"
+                    >
+                      {t.score}
+                    </motion.p>
+                  </div>
                 </React.Fragment>
               );
             })}
@@ -701,20 +606,16 @@ export default function TrapOpponent({
           <div className="flex flex-col items-end gap-1">
             {me?.isAdmin && (
               <span
-                className="text-[10px] font-black px-2 py-0.5 rounded-full"
-                style={{
-                  background: 'rgba(168,85,247,0.2)',
-                  border: '1px solid rgba(168,85,247,0.6)',
-                  color: '#a855f7',
-                }}
+                className="text-[10px] font-bold px-2 py-0.5 rounded"
+                style={{ background: K.text, color: K.bg }}
               >
                 🎩 أدمن
               </span>
             )}
-            <span className="text-[9px] text-slate-500 uppercase tracking-widest">
-              {state.roundNumber > 0 ? `دور ${state.roundNumber}` : 'Room'}
+            <span className="text-[10px]" style={{ color: K.mute }}>
+              {state.roundNumber > 0 ? `دور ${state.roundNumber}` : 'الغرفة'}
             </span>
-            <span className="text-xs font-mono text-cyan-400">{roomCode}</span>
+            <span className="tr-num text-xs" style={{ color: K.mint }}>{roomCode}</span>
           </div>
         </div>
       </GlassCard>
@@ -734,11 +635,9 @@ export default function TrapOpponent({
     const allAssigned = unassignedOnline.length === 0;
 
     const captainsSelected = !!(teamA.captainId && teamB.captainId);
-    const bothTeamsHavePlayers =
-      teamA.players.length > 0 && teamB.players.length > 0;
+    const bothTeamsHavePlayers = teamA.players.length > 0 && teamB.players.length > 0;
 
-    const canStart =
-      captainsSelected && bothTeamsHavePlayers && allAssigned;
+    const canStart = captainsSelected && bothTeamsHavePlayers && allAssigned;
 
     const renderTeamPicker = (teamKey) => {
       const t = state.teams[teamKey];
@@ -750,40 +649,30 @@ export default function TrapOpponent({
         <GlassCard className="p-5" accent={theme.solid}>
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
-              <motion.div
-                className={`w-3 h-3 rounded-full bg-gradient-to-br ${theme.gradient}`}
-                style={{ boxShadow: `0 0 12px ${theme.solid}` }}
-                animate={{ scale: [1, 1.3, 1] }}
-                transition={{ duration: 2, repeat: Infinity }}
-              />
-              <h3 className="text-xl font-black">{t.name}</h3>
+              <TeamDot team={teamKey} size={12} />
+              <h3 className="text-xl font-bold">{t.name}</h3>
             </div>
-            <span className="text-xs text-slate-400 px-2 py-1 rounded-full bg-white/5">
+            <span className="text-xs px-2 py-1 rounded" style={{ background: K.panel2, color: K.dim }}>
               {t.players.length} لاعب
             </span>
           </div>
 
-          <p className="text-[10px] uppercase tracking-widest text-slate-500 mb-2">
-            القائد
-          </p>
+          <Eyebrow>القائد</Eyebrow>
           <select
-            className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-sm mb-4 outline-none focus:border-cyan-400/60 transition"
+            className="w-full rounded-lg p-3 text-sm mb-4 outline-none transition"
+            style={{ background: K.panel2, border: `1px solid ${K.lineHi}`, color: K.text }}
             value={t.captainId || ''}
             onChange={(e) => {
-              const newCapA =
-                teamKey === 'A' ? e.target.value : state.teams.A.captainId || '';
-              const newCapB =
-                teamKey === 'B' ? e.target.value : state.teams.B.captainId || '';
+              const newCapA = teamKey === 'A' ? e.target.value : state.teams.A.captainId || '';
+              const newCapB = teamKey === 'B' ? e.target.value : state.teams.B.captainId || '';
               emit('trap_select_captains', { captainA: newCapA, captainB: newCapB });
             }}
           >
-            <option value="" className="bg-[#0a0a1a]">
-              — اختر —
-            </option>
+            <option value="">— اختر —</option>
             {allPlayers
               .filter((p) => p.id !== otherCaptain)
               .map((p) => (
-                <option key={p.id} value={p.id} className="bg-[#0a0a1a]">
+                <option key={p.id} value={p.id}>
                   {p.name} {p.isOnline ? '' : '(غير متصل)'}
                 </option>
               ))}
@@ -791,7 +680,7 @@ export default function TrapOpponent({
 
           <div className="space-y-1.5">
             {t.players.length === 0 && (
-              <p className="text-xs text-slate-600 italic">لا يوجد لاعبون بعد...</p>
+              <p className="text-xs italic" style={{ color: K.mute }}>لا يوجد لاعبون بعد...</p>
             )}
             <AnimatePresence>
               {t.players.map((p) => (
@@ -802,17 +691,9 @@ export default function TrapOpponent({
                   exit={{ opacity: 0, x: 20 }}
                   className="flex items-center gap-2 text-sm py-1"
                 >
-                  <span
-                    className="w-1.5 h-1.5 rounded-full"
-                    style={{
-                      background: theme.solid,
-                      boxShadow: `0 0 8px ${theme.solid}`,
-                    }}
-                  />
+                  <span className="w-1.5 h-1.5" style={{ background: theme.solid }} />
                   <span>{p.name}</span>
-                  {p.id === t.captainId && (
-                    <span className="text-amber-400 text-xs">👑</span>
-                  )}
+                  {p.id === t.captainId && <span className="text-xs">👑</span>}
                 </motion.div>
               ))}
             </AnimatePresence>
@@ -821,29 +702,20 @@ export default function TrapOpponent({
       );
     };
 
-    // ✅ معلومات الأدمن كلاعب
     const myTeamKey = me?.team;
     const myTeamName = myTeamKey ? state.teams[myTeamKey]?.name : null;
     const amCaptain = me?.isCaptain;
 
     return (
       <div className="max-w-4xl mx-auto px-4 py-6">
-
-        {/* ✅ لوحة الأدمن نفسه كلاعب */}
-        <GlassCard className="p-4 mb-4" accent="#a855f7">
+        {/* لوحة الأدمن نفسه كلاعب */}
+        <GlassCard className="p-4 mb-4">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2 flex-wrap">
-              <span
-                className="text-[11px] font-black px-2 py-1 rounded-lg"
-                style={{
-                  background: 'rgba(168,85,247,0.2)',
-                  border: '1px solid rgba(168,85,247,0.6)',
-                  color: '#a855f7',
-                }}
-              >
+              <span className="text-[11px] font-bold px-2 py-1 rounded" style={{ background: K.text, color: K.bg }}>
                 🎩 أنت الأدمن
               </span>
-              <span className="text-xs text-slate-400">
+              <span className="text-xs" style={{ color: K.dim }}>
                 {myTeamKey
                   ? amCaptain
                     ? `قائد ${myTeamName} ⭐`
@@ -854,28 +726,24 @@ export default function TrapOpponent({
             <div className="flex gap-2 flex-wrap">
               {!myTeamKey ? (
                 <>
-                  <GlassButton
-                    size="sm"
-                    variant="primary"
+                  <button
                     onClick={() => emit('trap_join_team', { team: 'A' })}
+                    className="px-4 py-2 text-sm font-bold rounded-lg"
+                    style={{ background: TEAM.A.solid, color: K.bg }}
                   >
                     انضم لـ {state.teams.A.name}
-                  </GlassButton>
-                  <GlassButton
-                    size="sm"
-                    variant="danger"
+                  </button>
+                  <button
                     onClick={() => emit('trap_join_team', { team: 'B' })}
+                    className="px-4 py-2 text-sm font-bold rounded-lg"
+                    style={{ background: TEAM.B.solid, color: K.bg }}
                   >
                     انضم لـ {state.teams.B.name}
-                  </GlassButton>
+                  </button>
                 </>
               ) : (
                 !amCaptain && (
-                  <GlassButton
-                    size="sm"
-                    variant="neutral"
-                    onClick={() => emit('trap_leave_team', {})}
-                  >
+                  <GlassButton size="sm" variant="neutral" onClick={() => emit('trap_leave_team', {})}>
                     اخرج من الفريق
                   </GlassButton>
                 )
@@ -885,21 +753,8 @@ export default function TrapOpponent({
         </GlassCard>
 
         <GlassCard className="p-6 mb-6 text-center">
-          <motion.div
-            animate={{ rotate: [0, 5, -5, 0] }}
-            transition={{ duration: 3, repeat: Infinity }}
-            className="text-5xl mb-2"
-          >
-            🎯
-          </motion.div>
-          <h2 className="text-3xl font-black mb-1">
-            <span className="bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
-              البس خصمك
-            </span>
-          </h2>
-          <p className="text-slate-400 text-sm">
-            لوحة المُيسّر — اختر القادة ثم ابدأ المعركة
-          </p>
+          <h2 className="text-4xl sm:text-5xl font-bold mb-2">البس خصمك</h2>
+          <p className="text-sm" style={{ color: K.dim }}>لوحة المُيسّر — اختر القادة ثم ابدأ المعركة</p>
         </GlassCard>
 
         <div className="grid md:grid-cols-2 gap-4 mb-6">
@@ -909,35 +764,26 @@ export default function TrapOpponent({
 
         <GlassCard className="p-5 mb-6">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-bold uppercase tracking-widest text-slate-300">
-              كل اللاعبين
-            </h3>
-            <span className="text-xs text-slate-500">{allPlayers.length}</span>
+            <h3 className="text-sm font-bold" style={{ color: K.dim }}>كل اللاعبين</h3>
+            <span className="tr-num text-xs" style={{ color: K.mute }}>{allPlayers.length}</span>
           </div>
           {allPlayers.length === 0 && (
-            <p className="text-slate-600 text-sm italic text-center py-4">
-              في انتظار انضمام اللاعبين...
-            </p>
+            <p className="text-sm italic text-center py-4" style={{ color: K.mute }}>في انتظار انضمام اللاعبين...</p>
           )}
           <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
             <AnimatePresence>
               {allPlayers.map((p) => {
-                const t = p.team;
-                const theme = t ? TEAM[t] : null;
+                const theme = p.team ? TEAM[p.team] : null;
                 return (
                   <motion.div
                     key={p.id}
-                    initial={{ opacity: 0, scale: 0.85 }}
+                    initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.85 }}
-                    className="relative rounded-xl p-2.5 text-sm border overflow-hidden"
+                    exit={{ opacity: 0, scale: 0.9 }}
+                    className="rounded p-2.5 text-sm"
                     style={{
-                      borderColor: theme
-                        ? `rgba(${theme.glowRgb},0.5)`
-                        : 'rgba(255,255,255,0.1)',
-                      background: theme
-                        ? `rgba(${theme.glowRgb},0.08)`
-                        : 'rgba(255,255,255,0.02)',
+                      border: `1px solid ${theme ? theme.solid + '88' : K.line}`,
+                      background: theme ? `rgba(${theme.glowRgb},0.08)` : K.panel2,
                     }}
                   >
                     <div className="flex items-center justify-between gap-1">
@@ -947,10 +793,8 @@ export default function TrapOpponent({
                       </span>
                       <span className="flex items-center gap-1 shrink-0 text-xs">
                         {p.isCaptain && <span title="قائد">👑</span>}
-                        {p.team && !p.isCaptain && (
-                          <span style={{ color: theme?.solid }}>{p.team}</span>
-                        )}
-                        {!p.isOnline && <span className="text-slate-600">⚪</span>}
+                        {p.team && !p.isCaptain && <span style={{ color: theme?.solid }}>{p.team}</span>}
+                        {!p.isOnline && <span style={{ color: K.mute }}>⚪</span>}
                       </span>
                     </div>
                   </motion.div>
@@ -962,31 +806,15 @@ export default function TrapOpponent({
 
         <AnimatePresence>
           {captainsSelected && !allAssigned && onlinePlayers.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="mb-4"
-            >
-              <GlassCard className="p-4" accent="#fbbf24">
+            <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="mb-4">
+              <GlassCard className="p-4" accent={K.text}>
                 <div className="flex items-start gap-3">
-                  <motion.span
-                    className="text-2xl shrink-0"
-                    animate={{ rotate: [0, -10, 10, 0] }}
-                    transition={{ duration: 1.5, repeat: Infinity }}
-                  >
-                    ⏳
-                  </motion.span>
+                  <span className="text-2xl shrink-0">⏳</span>
                   <div className="flex-1">
-                    <p className="text-amber-300 font-bold text-sm mb-2">
-                      في {unassignedOnline.length} لاعب لسه ما انضمش لفريق
-                    </p>
+                    <p className="font-bold text-sm mb-2">في {unassignedOnline.length} لاعب لسه ما انضمش لفريق</p>
                     <div className="flex flex-wrap gap-1.5">
                       {unassignedOnline.map((p) => (
-                        <span
-                          key={p.id}
-                          className="text-xs px-2 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-200"
-                        >
+                        <span key={p.id} className="text-xs px-2 py-1 rounded" style={{ background: K.panel2, border: `1px solid ${K.lineHi}` }}>
                           {p.name}
                         </span>
                       ))}
@@ -1021,9 +849,7 @@ export default function TrapOpponent({
   // PLAYER LOBBY
   // ============================================================
   const renderPlayerLobby = () => {
-    const captainsSelected = !!(
-      state.teams.A.captainId && state.teams.B.captainId
-    );
+    const captainsSelected = !!(state.teams.A.captainId && state.teams.B.captainId);
 
     const renderTeam = (teamKey) => {
       const t = state.teams[teamKey];
@@ -1033,144 +859,107 @@ export default function TrapOpponent({
 
       return (
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: teamKey === 'A' ? 0.1 : 0.2 }}
         >
           <GlassCard className="p-5" accent={isMyTeam ? theme.solid : null}>
-            {isMyTeam && (
-              <motion.span
-                className="absolute inset-0 rounded-3xl pointer-events-none"
-                style={{ boxShadow: `inset 0 0 40px rgba(${theme.glowRgb},0.25)` }}
-                animate={{ opacity: [0.6, 1, 0.6] }}
-                transition={{ duration: 2.5, repeat: Infinity }}
-              />
-            )}
-            <div className="relative">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`w-2.5 h-2.5 rounded-full bg-gradient-to-br ${theme.gradient}`}
-                    style={{ boxShadow: `0 0 10px ${theme.solid}` }}
-                  />
-                  <h3 className="text-xl font-black">{t.name}</h3>
-                </div>
-                <span className="text-xs text-slate-400">{t.players.length} لاعب</span>
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <TeamDot team={teamKey} size={11} />
+                <h3 className="text-xl font-bold">{t.name}</h3>
               </div>
-
-              {/* ✅ اسم الفريق: قابل للتعديل لو أنا القائد */}
-              {iAmCaptain ? (
-                <div className="mb-4">
-                  <p className="text-[10px] uppercase tracking-widest text-slate-500 mb-2">
-                    ✏️ اسم فريقك (اكتب واضغط Enter)
-                  </p>
-                  <div className="relative">
-                    <input
-                      type="text"
-                      value={teamNameInput}
-                      onChange={(e) => {
-                        isEditingTeamNameRef.current = true;
-                        setTeamNameInput(e.target.value);
-                      }}
-                      onFocus={() => {
-                        isEditingTeamNameRef.current = true;
-                      }}
-                      onBlur={() => {
-                        isEditingTeamNameRef.current = false;
-                        const clean = teamNameInput.trim();
-                        if (clean && clean !== t.name) {
-                          emit('trap_set_team_name', { name: clean });
-                        } else if (!clean) {
-                          setTeamNameInput(t.name);
-                        }
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.target.blur();
-                        }
-                      }}
-                      maxLength={30}
-                      placeholder="اسم الفريق"
-                      className="w-full bg-white/5 border rounded-xl p-3 text-base font-bold outline-none transition"
-                      style={{
-                        borderColor: `rgba(${theme.glowRgb},0.4)`,
-                        color: theme.solid,
-                      }}
-                    />
-                    <span className="absolute bottom-1.5 left-3 text-[9px] text-slate-600">
-                      {teamNameInput.length}/30
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <div className="mb-4">
-                  <p className="text-[10px] uppercase tracking-widest text-slate-500 mb-2">
-                    القائد
-                  </p>
-                  <p className="font-semibold" style={{ color: theme.solid }}>
-                    {t.captainName || '— لم يتم اختياره —'}
-                  </p>
-                </div>
-              )}
-
-              <div className="space-y-1.5 mb-4 min-h-[40px]">
-                {t.players.length === 0 && (
-                  <p className="text-xs text-slate-600 italic">لا يوجد لاعبون</p>
-                )}
-                {t.players.map((p) => (
-                  <div key={p.id} className="flex items-center gap-2 text-sm">
-                    <span className="w-1.5 h-1.5 rounded-full bg-white/40" />
-                    <span>{p.name}</span>
-                    {p.id === t.captainId && (
-                      <span className="text-amber-400 text-xs">👑</span>
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              {!me.isCaptain && (
-                <div className="mt-2">
-                  {!captainsSelected ? (
-                    <motion.div
-                      className="w-full rounded-2xl px-4 py-2 text-center text-xs font-bold text-slate-400 border border-slate-700 bg-slate-800/40"
-                      animate={{ opacity: [0.5, 1, 0.5] }}
-                      transition={{ duration: 2, repeat: Infinity }}
-                    >
-                      🔒 في انتظار المُيسّر يختار القادة
-                    </motion.div>
-                  ) : isMyTeam ? (
-                    <GlassButton
-                      variant="danger"
-                      size="sm"
-                      onClick={() => emit('trap_leave_team', {})}
-                      className="w-full"
-                    >
-                      اخرج من الفريق
-                    </GlassButton>
-                  ) : (
-                    <GlassButton
-                      variant="primary"
-                      size="sm"
-                      onClick={() => emit('trap_join_team', { team: teamKey })}
-                      className="w-full"
-                    >
-                      انضم لـ {t.name}
-                    </GlassButton>
-                  )}
-                </div>
-              )}
-
-              {iAmCaptain && (
-                <motion.p
-                  className="text-xs text-center mt-2"
-                  style={{ color: theme.solid }}
-                  animate={{ opacity: [0.6, 1, 0.6] }}
-                  transition={{ duration: 2, repeat: Infinity }}
-                >
-                  ⭐ أنت قائد هذا الفريق
-                </motion.p>
-              )}
+              <span className="text-xs" style={{ color: K.dim }}>{t.players.length} لاعب</span>
             </div>
+
+            {iAmCaptain ? (
+              <div className="mb-4">
+                <Eyebrow>✏️ اسم فريقك (اكتب واضغط Enter)</Eyebrow>
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={teamNameInput}
+                    onChange={(e) => {
+                      isEditingTeamNameRef.current = true;
+                      setTeamNameInput(e.target.value);
+                    }}
+                    onFocus={() => {
+                      isEditingTeamNameRef.current = true;
+                    }}
+                    onBlur={() => {
+                      isEditingTeamNameRef.current = false;
+                      const clean = teamNameInput.trim();
+                      if (clean && clean !== t.name) {
+                        emit('trap_set_team_name', { name: clean });
+                      } else if (!clean) {
+                        setTeamNameInput(t.name);
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') e.target.blur();
+                    }}
+                    maxLength={30}
+                    placeholder="اسم الفريق"
+                    className="w-full rounded-lg p-3 text-base font-bold outline-none transition"
+                    style={{ background: K.panel2, border: `1.5px solid ${theme.solid}`, color: theme.solid }}
+                  />
+                  <span className="tr-num absolute bottom-1.5 left-3 text-[9px]" style={{ color: K.mute }}>
+                    {teamNameInput.length}/30
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div className="mb-4">
+                <Eyebrow>القائد</Eyebrow>
+                <p className="font-semibold" style={{ color: theme.solid }}>
+                  {t.captainName || '— لم يتم اختياره —'}
+                </p>
+              </div>
+            )}
+
+            <div className="space-y-1.5 mb-4 min-h-[40px]">
+              {t.players.length === 0 && <p className="text-xs italic" style={{ color: K.mute }}>لا يوجد لاعبون</p>}
+              {t.players.map((p) => (
+                <div key={p.id} className="flex items-center gap-2 text-sm">
+                  <span className="w-1.5 h-1.5" style={{ background: K.mute }} />
+                  <span>{p.name}</span>
+                  {p.id === t.captainId && <span className="text-xs">👑</span>}
+                </div>
+              ))}
+            </div>
+
+            {!me.isCaptain && (
+              <div className="mt-2">
+                {!captainsSelected ? (
+                  <motion.div
+                    className="w-full rounded-lg px-4 py-2 text-center text-xs font-bold"
+                    style={{ border: `1px dashed ${K.lineHi}`, color: K.dim }}
+                    animate={{ opacity: [0.5, 1, 0.5] }}
+                    transition={{ duration: 2, repeat: Infinity }}
+                  >
+                    🔒 في انتظار المُيسّر يختار القادة
+                  </motion.div>
+                ) : isMyTeam ? (
+                  <GlassButton variant="neutral" size="sm" onClick={() => emit('trap_leave_team', {})} className="w-full">
+                    اخرج من الفريق
+                  </GlassButton>
+                ) : (
+                  <button
+                    onClick={() => emit('trap_join_team', { team: teamKey })}
+                    className="w-full px-4 py-2 text-sm font-bold rounded-lg"
+                    style={{ background: theme.solid, color: K.bg }}
+                  >
+                    انضم لـ {t.name}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {iAmCaptain && (
+              <p className="text-xs text-center mt-2 font-bold" style={{ color: theme.solid }}>
+                ⭐ أنت قائد هذا الفريق
+              </p>
+            )}
           </GlassCard>
         </motion.div>
       );
@@ -1189,21 +978,9 @@ export default function TrapOpponent({
     return (
       <div className="max-w-3xl mx-auto px-4 py-6">
         <GlassCard className="p-6 mb-6 text-center">
-          <motion.div
-            animate={{ rotate: [0, 5, -5, 0] }}
-            transition={{ duration: 3, repeat: Infinity }}
-            className="text-5xl mb-2"
-          >
-            🎯
-          </motion.div>
-          <h2 className="text-3xl font-black mb-1">
-            <span className="bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
-              البس خصمك
-            </span>
-          </h2>
-          <p className="text-slate-400 text-sm">
-            انضم لفريقك. الغرفة{' '}
-            <span className="font-mono text-cyan-400">{roomCode}</span>
+          <h2 className="text-4xl sm:text-5xl font-bold mb-2">البس خصمك</h2>
+          <p className="text-sm" style={{ color: K.dim }}>
+            انضم لفريقك. الغرفة <span className="tr-num" style={{ color: K.mint }}>{roomCode}</span>
           </p>
         </GlassCard>
 
@@ -1215,25 +992,20 @@ export default function TrapOpponent({
         <div className="text-center">
           {ready ? (
             <motion.p
-              className="text-cyan-300 text-sm inline-flex items-center gap-2"
+              className="text-sm inline-flex items-center gap-2"
+              style={{ color: K.mint }}
               animate={{ opacity: [0.5, 1, 0.5] }}
               transition={{ duration: 2, repeat: Infinity }}
             >
-              <span className="w-2 h-2 rounded-full bg-cyan-400" />
+              <span className="w-2 h-2" style={{ background: K.mint }} />
               في انتظار المُيسّر يبدأ المعركة...
             </motion.p>
           ) : !captainsSelected ? (
-            <p className="text-slate-500 text-sm">
-              في انتظار المُيسّر يختار القادة...
-            </p>
+            <p className="text-sm" style={{ color: K.mute }}>في انتظار المُيسّر يختار القادة...</p>
           ) : unassignedOnline.length > 0 ? (
-            <p className="text-amber-300 text-sm">
-              ⏳ {unassignedOnline.length} لاعب لسه ما انضمش لفريق
-            </p>
+            <p className="text-sm" style={{ color: K.text }}>⏳ {unassignedOnline.length} لاعب لسه ما انضمش لفريق</p>
           ) : (
-            <p className="text-slate-500 text-sm">
-              في انتظار المُيسّر يبدأ المعركة...
-            </p>
+            <p className="text-sm" style={{ color: K.mute }}>في انتظار المُيسّر يبدأ المعركة...</p>
           )}
         </div>
       </div>
@@ -1253,18 +1025,15 @@ export default function TrapOpponent({
 
       return (
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: teamKey === 'A' ? 0.1 : 0.25 }}
           className="text-center"
         >
           <GlassCard className="p-6" accent={isMyTeam ? theme.solid : null}>
             <div className="flex items-center justify-center gap-2 mb-4">
-              <span
-                className={`w-2.5 h-2.5 rounded-full bg-gradient-to-br ${theme.gradient}`}
-                style={{ boxShadow: `0 0 10px ${theme.solid}` }}
-              />
-              <h3 className="text-lg font-black">{state.teams[teamKey].name}</h3>
+              <TeamDot team={teamKey} size={10} />
+              <h3 className="text-lg font-bold">{state.teams[teamKey].name}</h3>
             </div>
 
             <div className="flex justify-center mb-4">
@@ -1287,12 +1056,8 @@ export default function TrapOpponent({
                 👆 اضغط لرمي النرد
               </motion.p>
             )}
-            {val !== null && !canRoll && (
-              <p className="text-xs text-slate-500">تم الرمي</p>
-            )}
-            {!amCaptain && val === null && (
-              <p className="text-xs text-slate-500">في انتظار القائد...</p>
-            )}
+            {val !== null && !canRoll && <p className="text-xs" style={{ color: K.mute }}>تم الرمي</p>}
+            {!amCaptain && val === null && <p className="text-xs" style={{ color: K.mute }}>في انتظار القائد...</p>}
           </GlassCard>
         </motion.div>
       );
@@ -1312,13 +1077,11 @@ export default function TrapOpponent({
     return (
       <div className="max-w-3xl mx-auto px-4 py-6">
         <motion.h2
-          className="text-3xl font-black text-center mb-8"
-          initial={{ opacity: 0, y: -20 }}
+          className="text-3xl sm:text-4xl font-bold text-center mb-8"
+          initial={{ opacity: 0, y: -16 }}
           animate={{ opacity: 1, y: 0 }}
         >
-          <span className="bg-gradient-to-r from-amber-300 via-orange-400 to-red-400 bg-clip-text text-transparent">
-            🎲 من سيبدأ المعركة؟
-          </span>
+          🎲 من سيبدأ المعركة؟
         </motion.h2>
 
         <div className="grid grid-cols-2 gap-4 mb-6">
@@ -1330,34 +1093,28 @@ export default function TrapOpponent({
           {tie && (
             <motion.div
               key="tie"
-              initial={{ opacity: 0, scale: 0.8 }}
+              initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.8 }}
+              exit={{ opacity: 0, scale: 0.9 }}
               className="text-center"
             >
-              <GlassCard className="p-4 inline-block" accent="#fbbf24">
-                <p className="text-amber-300 font-black">🤝 تعادل! هترموا تاني...</p>
+              <GlassCard className="p-4 inline-block" accent={K.text}>
+                <p className="font-bold">🤝 تعادل! هترموا تاني...</p>
               </GlassCard>
             </motion.div>
           )}
           {winner && (
             <motion.div
               key="winner"
-              initial={{ opacity: 0, scale: 0.5 }}
+              initial={{ opacity: 0, scale: 0.6 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0 }}
               transition={{ type: 'spring', stiffness: 300, damping: 20 }}
               className="text-center"
             >
               <GlassCard className="p-6 inline-block" accent={TEAM[winner].solid}>
-                <p className="text-sm text-slate-400 mb-1">يبدأ المعركة</p>
-                <p
-                  className="text-3xl font-black"
-                  style={{
-                    color: TEAM[winner].solid,
-                    textShadow: `0 0 20px ${TEAM[winner].solid}`,
-                  }}
-                >
+                <p className="text-sm mb-1" style={{ color: K.dim }}>يبدأ المعركة</p>
+                <p className="text-3xl font-bold" style={{ color: TEAM[winner].solid, textShadow: `0 0 20px ${TEAM[winner].solid}88` }}>
                   {state.teams[winner].name}
                 </p>
               </GlassCard>
@@ -1376,32 +1133,27 @@ export default function TrapOpponent({
     return (
       <div className="max-w-3xl mx-auto px-4 py-24 text-center">
         <motion.div
-          initial={{ scale: 0.3, opacity: 0 }}
+          initial={{ scale: 0.4, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 200, damping: 15 }}
         >
           <motion.div
-            className="text-8xl mb-6 inline-block"
-            animate={{ scale: [1, 1.2, 1], rotate: [0, 12, -12, 0] }}
+            className="text-7xl mb-6 inline-block"
+            animate={{ scale: [1, 1.15, 1] }}
             transition={{ duration: 1.2, repeat: Infinity }}
           >
             ⚔️
           </motion.div>
-          <p className="text-xs uppercase tracking-[0.4em] text-slate-500 mb-4">
-            دور رقم {state.roundNumber}
-          </p>
+          <p className="text-xs mb-4" style={{ color: K.mute }}>دور رقم {state.roundNumber}</p>
           <motion.h2
-            className="text-5xl sm:text-6xl font-black mb-6"
-            style={{
-              color: theme.solid,
-              textShadow: `0 0 40px ${theme.solid}`,
-            }}
+            className="text-5xl sm:text-6xl font-bold mb-6"
+            style={{ color: theme.solid, textShadow: `0 0 36px ${theme.solid}88` }}
             animate={{ scale: [1, 1.03, 1] }}
             transition={{ duration: 1.5, repeat: Infinity }}
           >
             {state.teams[state.currentAnsweringTeam]?.name}
           </motion.h2>
-          <p className="text-xl font-bold text-slate-300">استعدوا للمعركة...</p>
+          <p className="text-xl font-bold" style={{ color: K.dim }}>استعدوا للمعركة...</p>
         </motion.div>
       </div>
     );
@@ -1416,50 +1168,25 @@ export default function TrapOpponent({
 
     return (
       <div className="max-w-3xl mx-auto px-4 py-6">
-        <motion.div
-          className="text-center mb-6"
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
-          <p className="text-xs uppercase tracking-widest text-slate-500 mb-2">
-            دور فريق
-          </p>
-          <h2
-            className="text-3xl sm:text-4xl font-black"
-            style={{
-              color: theme.solid,
-              textShadow: `0 0 30px ${theme.solid}`,
-            }}
-          >
+        <motion.div className="text-center mb-6" initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }}>
+          <p className="text-xs mb-2" style={{ color: K.mute }}>دور فريق</p>
+          <h2 className="text-3xl sm:text-4xl font-bold" style={{ color: theme.solid, textShadow: `0 0 28px ${theme.solid}66` }}>
             {state.teams[answeringTeam]?.name}
           </h2>
         </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.15, type: 'spring', stiffness: 200 }}
-        >
+        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.15, type: 'spring', stiffness: 200 }}>
           <GlassCard className="p-8 sm:p-10 mb-8" accent={theme.solid}>
-            <p className="text-[10px] uppercase tracking-widest text-slate-500 mb-3">
-              السؤال
-            </p>
-            <h3 className="text-2xl sm:text-3xl font-bold leading-relaxed">
-              {state.currentQuestion?.question}
-            </h3>
+            <Eyebrow>السؤال</Eyebrow>
+            <h3 className="text-2xl sm:text-3xl font-bold leading-relaxed">{state.currentQuestion?.question}</h3>
           </GlassCard>
         </motion.div>
 
         <div className="flex flex-col items-center gap-3">
-          <CountdownRing
-            value={previewLeft}
-            total={totalSeconds}
-            color={theme.solid}
-            size={140}
-            label="ثانية"
-          />
+          <CountdownRing value={previewLeft} total={totalSeconds} color={theme.solid} size={140} label="ثانية" />
           <motion.p
-            className="text-sm text-slate-400"
+            className="text-sm"
+            style={{ color: K.dim }}
             animate={{ opacity: [0.4, 1, 0.4] }}
             transition={{ duration: 1.5, repeat: Infinity }}
           >
@@ -1485,52 +1212,31 @@ export default function TrapOpponent({
             className="fixed inset-0 pointer-events-none z-0"
             animate={{ opacity: [0.3, 0.6, 0.3] }}
             transition={{ duration: 2, repeat: Infinity }}
-            style={{
-              background: `radial-gradient(circle at center, rgba(239,68,68,0.15), transparent 60%)`,
-            }}
+            style={{ background: `radial-gradient(circle at center, rgba(255,76,43,0.14), transparent 60%)` }}
           />
 
           <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
+            initial={{ opacity: 0, scale: 0.92 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ type: 'spring', stiffness: 200, damping: 20 }}
             className="relative z-10"
           >
-            <GlassCard
-              className="p-8 sm:p-12 text-center overflow-hidden"
-              accent="#ef4444"
-            >
+            <GlassCard className="p-8 sm:p-12 text-center" accent={K.warn}>
               <motion.div
-                className="text-7xl mb-4"
-                animate={{ scale: [1, 1.15, 1], rotate: [0, 5, -5, 0] }}
+                className="text-6xl mb-4"
+                animate={{ scale: [1, 1.12, 1] }}
                 transition={{ duration: 1.5, repeat: Infinity }}
               >
                 ⚠️
               </motion.div>
-              <motion.h2
-                className="text-3xl sm:text-4xl font-black mb-3"
-                style={{
-                  background: 'linear-gradient(135deg, #ef4444, #ec4899, #fbbf24)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                  backgroundClip: 'text',
-                }}
-                animate={{ scale: [1, 1.03, 1] }}
-                transition={{ duration: 2, repeat: Infinity }}
-              >
+              <h2 className="text-3xl sm:text-4xl font-bold mb-3" style={{ color: K.warn }}>
                 الفريق التاني بيوقعك!
-              </motion.h2>
-              <p className="text-slate-300 mb-8 max-w-md mx-auto">
+              </h2>
+              <p className="mb-8 max-w-md mx-auto" style={{ color: K.dim }}>
                 هيختاروا إجابات من عندهم عشان يلخبطوك. ركز وخلي بالك من كل كلمة...
               </p>
 
-              <CountdownRing
-                value={writingLeft}
-                total={totalSeconds}
-                color="#fbbf24"
-                size={160}
-                label="ثانية"
-              />
+              <CountdownRing value={writingLeft} total={totalSeconds} color={K.text} size={160} label="ثانية" />
             </GlassCard>
           </motion.div>
         </div>
@@ -1543,36 +1249,20 @@ export default function TrapOpponent({
 
       return (
         <div className="max-w-2xl mx-auto px-4 py-6">
-          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
+          <motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }}>
             <GlassCard className="p-5 mb-4" accent={answeringTheme.solid}>
-              <p className="text-[10px] uppercase tracking-widest text-slate-500 mb-1.5">
-                السؤال المطروح على الخصم
-              </p>
-              <p className="text-lg font-bold leading-relaxed">
-                {state.currentQuestion?.question}
-              </p>
+              <Eyebrow>السؤال المطروح على الخصم</Eyebrow>
+              <p className="text-lg font-bold leading-relaxed">{state.currentQuestion?.question}</p>
             </GlassCard>
           </motion.div>
 
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.15 }}
-          >
+          <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.15 }}>
             <GlassCard className="p-6 mb-4" accent={writerTheme.solid}>
               <div className="flex items-center gap-2 mb-2">
-                <motion.span
-                  className="text-xl"
-                  animate={{ rotate: [0, -15, 15, 0] }}
-                  transition={{ duration: 2, repeat: Infinity }}
-                >
-                  ✍️
-                </motion.span>
-                <h3 className="text-lg font-black" style={{ color: writerTheme.solid }}>
-                  اكتب إجابة مضللة
-                </h3>
+                <span className="text-xl">✍️</span>
+                <h3 className="text-lg font-bold" style={{ color: writerTheme.solid }}>اكتب إجابة مضللة</h3>
               </div>
-              <p className="text-xs text-slate-400 mb-4">
+              <p className="text-xs mb-4" style={{ color: K.dim }}>
                 الفريق التاني مش هيشوف اسمك. خليه يختار إجابتك بدل الصح.
               </p>
 
@@ -1582,7 +1272,7 @@ export default function TrapOpponent({
                     key="input"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
+                    exit={{ opacity: 0, scale: 0.95 }}
                     className="space-y-3"
                   >
                     <div className="relative">
@@ -1593,7 +1283,10 @@ export default function TrapOpponent({
                         maxLength={100}
                         placeholder="اكتب إجابتك..."
                         autoFocus
-                        className="w-full bg-white/5 border border-white/10 rounded-xl p-4 text-lg focus:outline-none focus:border-cyan-400/60 transition placeholder:text-slate-600"
+                        className="w-full rounded-lg p-4 text-lg outline-none transition"
+                        style={{ background: K.panel2, border: `1.5px solid ${K.lineHi}`, color: K.text }}
+                        onFocus={(e) => (e.target.style.borderColor = K.mint)}
+                        onBlur={(e) => (e.target.style.borderColor = K.lineHi)}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' && answerText.trim()) {
                             emit('trap_submit_answer', { text: answerText.trim() });
@@ -1601,7 +1294,7 @@ export default function TrapOpponent({
                           }
                         }}
                       />
-                      <span className="absolute bottom-2 left-3 text-[10px] text-slate-600">
+                      <span className="tr-num absolute bottom-2 left-3 text-[10px]" style={{ color: K.mute }}>
                         {answerText.length}/100
                       </span>
                     </div>
@@ -1619,21 +1312,16 @@ export default function TrapOpponent({
                     </GlassButton>
                   </motion.div>
                 ) : (
-                  <motion.div
-                    key="done"
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    className="text-center py-6"
-                  >
+                  <motion.div key="done" initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} className="text-center py-6">
                     <motion.div
                       className="text-6xl mb-3"
-                      initial={{ scale: 0, rotate: -180 }}
-                      animate={{ scale: 1, rotate: 0 }}
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
                       transition={{ type: 'spring', stiffness: 300, damping: 15 }}
                     >
                       ✅
                     </motion.div>
-                    <p className="text-emerald-400 font-bold">تم إرسال إجابتك</p>
+                    <p className="font-bold" style={{ color: K.mint }}>تم إرسال إجابتك</p>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -1642,26 +1330,16 @@ export default function TrapOpponent({
 
           <GlassCard className="p-4">
             <div className="flex items-center justify-between mb-2">
-              <p className="text-xs text-slate-400">
-                <span className="text-cyan-400 font-bold text-base">
-                  {progress.submitted}
-                </span>
-                <span className="text-slate-600"> / {progress.total}</span> إجابات
+              <p className="text-xs" style={{ color: K.dim }}>
+                <span className="tr-num font-bold text-base" style={{ color: K.mint }}>{progress.submitted}</span>
+                <span className="tr-num" style={{ color: K.mute }}> / {progress.total}</span> إجابات
               </p>
-              <CountdownRing
-                value={writingLeft}
-                total={totalSeconds}
-                color="#fbbf24"
-                size={70}
-              />
+              <CountdownRing value={writingLeft} total={totalSeconds} color={K.text} size={70} />
             </div>
-            <div className="h-1.5 rounded-full bg-white/5 overflow-hidden">
+            <div className="h-1.5 overflow-hidden" style={{ background: K.line }}>
               <motion.div
-                className="h-full rounded-full"
-                style={{
-                  background: 'linear-gradient(90deg, #22d3ee, #a855f7, #ec4899)',
-                  boxShadow: '0 0 10px rgba(168,85,247,0.6)',
-                }}
+                className="h-full"
+                style={{ background: K.mint, boxShadow: `0 0 10px ${K.mint}` }}
                 animate={{ width: `${pct}%` }}
                 transition={{ duration: 0.4 }}
               />
@@ -1674,26 +1352,17 @@ export default function TrapOpponent({
     return (
       <div className="max-w-2xl mx-auto px-4 py-6 text-center">
         <GlassCard className="p-8" accent={answeringTheme.solid}>
-          <motion.div
-            className="text-5xl mb-4"
-            animate={{ scale: [1, 1.15, 1] }}
-            transition={{ duration: 2, repeat: Infinity }}
-          >
+          <motion.div className="text-5xl mb-4" animate={{ scale: [1, 1.12, 1] }} transition={{ duration: 2, repeat: Infinity }}>
             👀
           </motion.div>
-          <p className="text-slate-300 mb-6">
+          <p className="mb-6" style={{ color: K.dim }}>
             الفريق{' '}
             <span style={{ color: answeringTheme.solid }} className="font-bold">
               {state.teams[answeringTeam]?.name}
             </span>{' '}
             بيستنى الفريق التاني يكتب...
           </p>
-          <CountdownRing
-            value={writingLeft}
-            total={totalSeconds}
-            color="#fbbf24"
-            size={120}
-          />
+          <CountdownRing value={writingLeft} total={totalSeconds} color={K.text} size={120} />
         </GlassCard>
       </div>
     );
@@ -1716,42 +1385,26 @@ export default function TrapOpponent({
 
     return (
       <div className="max-w-3xl mx-auto px-4 py-6">
-        <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
+        <motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }}>
           <GlassCard className="p-5 mb-6" accent={theme.solid}>
-            <p className="text-[10px] uppercase tracking-widest text-slate-500 mb-1.5">
-              السؤال
-            </p>
-            <h3 className="text-lg font-bold leading-relaxed">
-              {state.currentQuestion?.question}
-            </h3>
+            <Eyebrow>السؤال</Eyebrow>
+            <h3 className="text-lg font-bold leading-relaxed">{state.currentQuestion?.question}</h3>
           </GlassCard>
         </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.15 }}
-        >
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
           <GlassCard className="p-6">
             <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-              <h3 className="text-lg font-black">
+              <h3 className="text-lg font-bold">
                 {amAnswering ? '🎯 اختر الإجابة الصحيحة' : '👀 في انتظار اختيار الفريق'}
               </h3>
               {amAnswering && !canChoose && !isFallback && (
-                <motion.p
-                  className="text-xs text-amber-300"
-                  animate={{ opacity: [0.6, 1, 0.6] }}
-                  transition={{ duration: 1.5, repeat: Infinity }}
-                >
+                <motion.p className="text-xs" style={{ color: K.text }} animate={{ opacity: [0.6, 1, 0.6] }} transition={{ duration: 1.5, repeat: Infinity }}>
                   ⚠️ القائد فقط يختار
                 </motion.p>
               )}
               {amAnswering && isFallback && (
-                <motion.p
-                  className="text-xs text-emerald-300"
-                  animate={{ opacity: [0.6, 1, 0.6] }}
-                  transition={{ duration: 1.5, repeat: Infinity }}
-                >
+                <motion.p className="text-xs" style={{ color: K.mint }} animate={{ opacity: [0.6, 1, 0.6] }} transition={{ duration: 1.5, repeat: Infinity }}>
                   ⭐ أنت البديل — القائد غير متصل
                 </motion.p>
               )}
@@ -1761,50 +1414,30 @@ export default function TrapOpponent({
               {answers.map((a, i) => (
                 <motion.button
                   key={i}
-                  initial={{ opacity: 0, x: -20 }}
+                  initial={{ opacity: 0, x: -16 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.2 + i * 0.08 }}
-                  whileHover={canChoose ? { scale: 1.02, x: 4 } : {}}
+                  whileHover={canChoose ? { x: 4 } : {}}
                   whileTap={canChoose ? { scale: 0.98 } : {}}
                   disabled={!canChoose}
-                  onClick={() =>
-                    canChoose && emit('trap_choose_answer', { answerIndex: i })
-                  }
-                  className={`relative text-right rounded-2xl overflow-hidden group ${
+                  onClick={() => canChoose && emit('trap_choose_answer', { answerIndex: i })}
+                  className={`relative text-right rounded-lg p-4 text-lg font-semibold transition ${
                     canChoose ? 'cursor-pointer' : 'cursor-default'
                   }`}
+                  style={{
+                    background: K.panel2,
+                    border: `1.5px solid ${canChoose ? theme.solid : K.line}`,
+                    opacity: canChoose ? 1 : 0.75,
+                  }}
                 >
-                  <span className="absolute inset-0 p-[1.5px] rounded-2xl overflow-hidden">
-                    <motion.span
-                      className="absolute inset-[-150%]"
-                      style={{
-                        background: `conic-gradient(from 0deg, transparent 0%, ${theme.solid} 20%, transparent 40%, transparent 100%)`,
-                        opacity: canChoose ? 1 : 0.2,
-                      }}
-                      animate={{ rotate: 360 }}
-                      transition={{ duration: 3, repeat: Infinity, ease: 'linear' }}
-                    />
-                    <span className="absolute inset-[1.5px] rounded-2xl bg-[#0a0a1a]" />
-                  </span>
-
-                  <span
-                    className={`relative block rounded-2xl p-4 text-lg font-semibold bg-white/[0.03] ${
-                      canChoose ? 'group-hover:bg-white/[0.08]' : ''
-                    } transition`}
-                  >
-                    <span className="inline-flex items-center gap-3">
-                      <span
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-black"
-                        style={{
-                          background: `rgba(${theme.glowRgb},0.15)`,
-                          border: `1px solid rgba(${theme.glowRgb},0.5)`,
-                          color: theme.solid,
-                        }}
-                      >
-                        {['أ', 'ب', 'ج', 'د', 'هـ', 'و'][i] || i + 1}
-                      </span>
-                      <span>{a.text}</span>
+                  <span className="inline-flex items-center gap-3">
+                    <span
+                      className="w-8 h-8 rounded flex items-center justify-center text-sm font-bold"
+                      style={{ background: `rgba(${theme.glowRgb},0.16)`, border: `1px solid ${theme.solid}`, color: theme.solid }}
+                    >
+                      {['أ', 'ب', 'ج', 'د', 'هـ', 'و'][i] || i + 1}
                     </span>
+                    <span>{a.text}</span>
                   </span>
                 </motion.button>
               ))}
@@ -1829,33 +1462,24 @@ export default function TrapOpponent({
       <div className="max-w-3xl mx-auto px-4 py-6">
         <motion.div
           className="text-center mb-6"
-          initial={{ opacity: 0, scale: 0.5 }}
+          initial={{ opacity: 0, scale: 0.6 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ type: 'spring', stiffness: 200, damping: 15 }}
         >
           <motion.div
             className="text-6xl mb-3 inline-block"
-            animate={
-              won
-                ? { rotate: [0, 15, -15, 0], scale: [1, 1.2, 1] }
-                : { x: [0, -10, 10, -5, 5, 0] }
-            }
+            animate={won ? { scale: [1, 1.2, 1] } : { x: [0, -10, 10, -5, 5, 0] }}
             transition={{ duration: won ? 1 : 0.5 }}
           >
             {won ? '🎉' : '😬'}
           </motion.div>
           <h2
-            className="text-3xl sm:text-4xl font-black mb-2"
-            style={{
-              color: won ? '#10b981' : '#ef4444',
-              textShadow: `0 0 30px ${
-                won ? 'rgba(16,185,129,0.8)' : 'rgba(239,68,68,0.8)'
-              }`,
-            }}
+            className="text-3xl sm:text-4xl font-bold mb-2"
+            style={{ color: won ? K.mint : K.warn, textShadow: `0 0 28px ${won ? 'rgba(61,245,166,0.6)' : 'rgba(255,76,43,0.6)'}` }}
           >
             {won ? '✅ إجابة صحيحة!' : '❌ إجابة غلط'}
           </h2>
-          <p className="text-slate-400 text-sm">
+          <p className="text-sm" style={{ color: K.dim }}>
             {state.teams[answeringTeam]?.name} {won ? 'كسب نقطة!' : 'مضافش نقطة'}
           </p>
         </motion.div>
@@ -1864,76 +1488,38 @@ export default function TrapOpponent({
           {answers.map((a, i) => {
             const isCorrect = i === correctIdx;
             const wasChosen = i === chosenIdx && !isCorrect;
+            const col = isCorrect ? K.mint : wasChosen ? K.warn : K.line;
             return (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, x: -30 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.12 }}
-              >
+              <motion.div key={i} initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.12 }}>
                 <div
-                  className="relative rounded-2xl p-4 border-2 overflow-hidden"
+                  className="relative rounded-lg p-4 overflow-hidden"
                   style={{
-                    borderColor: isCorrect
-                      ? '#10b981'
-                      : wasChosen
-                      ? '#ef4444'
-                      : 'rgba(255,255,255,0.08)',
-                    background: isCorrect
-                      ? 'rgba(16,185,129,0.1)'
-                      : wasChosen
-                      ? 'rgba(239,68,68,0.1)'
-                      : 'rgba(255,255,255,0.02)',
-                    boxShadow: isCorrect
-                      ? '0 0 40px -10px rgba(16,185,129,0.8)'
-                      : wasChosen
-                      ? '0 0 40px -10px rgba(239,68,68,0.8)'
-                      : 'none',
+                    border: `2px solid ${col}`,
+                    background: isCorrect ? 'rgba(61,245,166,0.10)' : wasChosen ? 'rgba(255,76,43,0.10)' : K.panel,
+                    boxShadow: isCorrect ? '0 0 36px -12px rgba(61,245,166,0.8)' : wasChosen ? '0 0 36px -12px rgba(255,76,43,0.8)' : 'none',
                   }}
                 >
-                  {isCorrect && (
-                    <motion.span
-                      className="absolute inset-0 pointer-events-none"
-                      style={{
-                        background:
-                          'linear-gradient(120deg, transparent 30%, rgba(16,185,129,0.3) 50%, transparent 70%)',
-                      }}
-                      animate={{ x: ['-100%', '200%'] }}
-                      transition={{
-                        duration: 1.5,
-                        repeat: Infinity,
-                        repeatDelay: 1,
-                      }}
-                    />
-                  )}
-
                   <div className="relative flex items-center justify-between gap-3">
                     <p className="text-lg font-semibold">{a.text}</p>
                     <div className="flex items-center gap-2 shrink-0">
                       {isCorrect && (
                         <motion.span
-                          className="text-emerald-400 text-3xl"
-                          initial={{ scale: 0, rotate: -180 }}
-                          animate={{ scale: 1, rotate: 0 }}
-                          transition={{
-                            type: 'spring',
-                            stiffness: 400,
-                            delay: i * 0.12 + 0.2,
-                          }}
+                          className="text-3xl"
+                          style={{ color: K.mint }}
+                          initial={{ scale: 0 }}
+                          animate={{ scale: 1 }}
+                          transition={{ type: 'spring', stiffness: 400, delay: i * 0.12 + 0.2 }}
                         >
                           ✓
                         </motion.span>
                       )}
                       {wasChosen && (
                         <motion.span
-                          className="text-red-400 text-3xl"
+                          className="text-3xl"
+                          style={{ color: K.warn }}
                           initial={{ scale: 0 }}
                           animate={{ scale: 1 }}
-                          transition={{
-                            type: 'spring',
-                            stiffness: 400,
-                            delay: i * 0.12 + 0.2,
-                          }}
+                          transition={{ type: 'spring', stiffness: 400, delay: i * 0.12 + 0.2 }}
                         >
                           ✗
                         </motion.span>
@@ -1941,7 +1527,7 @@ export default function TrapOpponent({
                     </div>
                   </div>
                   {a.authorName && (
-                    <p className="text-xs text-slate-400 mt-1.5">
+                    <p className="text-xs mt-1.5" style={{ color: K.dim }}>
                       {a.authorName === 'النظام' ? '⚙️ النظام' : `✍️ ${a.authorName}`}
                     </p>
                   )}
@@ -1976,27 +1562,22 @@ export default function TrapOpponent({
         <Confetti />
 
         <motion.div
-          initial={{ opacity: 0, scale: 0.5, y: 40 }}
+          initial={{ opacity: 0, scale: 0.6, y: 40 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ type: 'spring', stiffness: 200, damping: 18 }}
           className="relative z-30 text-center"
         >
           <motion.div
             className="text-8xl mb-4"
-            animate={{ rotate: [0, 10, -10, 0], scale: [1, 1.15, 1] }}
+            animate={{ rotate: [0, 8, -8, 0], scale: [1, 1.1, 1] }}
             transition={{ duration: 2, repeat: Infinity }}
           >
             🏆
           </motion.div>
-          <p className="text-xs uppercase tracking-[0.3em] text-slate-500 mb-3">
-            الفائز
-          </p>
+          <p className="text-xs mb-3" style={{ color: K.mute }}>الفائز</p>
           <motion.h2
-            className="text-5xl sm:text-6xl font-black mb-4"
-            style={{
-              color: theme.solid,
-              textShadow: `0 0 40px ${theme.solid}, 0 0 80px ${theme.solid}60`,
-            }}
+            className="text-5xl sm:text-6xl font-bold mb-4"
+            style={{ color: theme.solid, textShadow: `0 0 40px ${theme.solid}99` }}
             animate={{ scale: [1, 1.04, 1] }}
             transition={{ duration: 2, repeat: Infinity }}
           >
@@ -2005,7 +1586,7 @@ export default function TrapOpponent({
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4 }}
           className="grid grid-cols-2 gap-4 my-8 relative z-30"
@@ -2015,25 +1596,14 @@ export default function TrapOpponent({
             const th = TEAM[teamKey];
             const isWinner = teamKey === winner;
             return (
-              <GlassCard
-                key={teamKey}
-                className={`p-5 text-center ${isWinner ? '' : 'opacity-60'}`}
-                accent={isWinner ? th.solid : null}
-              >
-                {isWinner && (
-                  <motion.span
-                    className="absolute inset-0 rounded-3xl pointer-events-none"
-                    style={{ boxShadow: `inset 0 0 60px rgba(${th.glowRgb},0.4)` }}
-                    animate={{ opacity: [0.5, 1, 0.5] }}
-                    transition={{ duration: 2, repeat: Infinity }}
-                  />
-                )}
-                <p className="text-xs uppercase tracking-widest text-slate-500 mb-2 relative">
+              <GlassCard key={teamKey} className={`p-5 text-center ${isWinner ? '' : 'opacity-60'}`} accent={isWinner ? th.solid : null}>
+                <p className="text-xs mb-2 flex items-center gap-1.5 justify-center" style={{ color: K.dim }}>
+                  <TeamDot team={teamKey} size={7} />
                   {t.name}
                 </p>
                 <motion.p
-                  className="text-5xl font-black tabular-nums relative"
-                  style={{ color: isWinner ? th.solid : 'white' }}
+                  className="tr-num text-5xl font-bold"
+                  style={{ color: isWinner ? th.solid : K.text }}
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
                   transition={{ delay: 0.6, type: 'spring', stiffness: 200 }}
@@ -2046,18 +1616,8 @@ export default function TrapOpponent({
         </motion.div>
 
         {me.isAdmin && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.8 }}
-            className="relative z-30"
-          >
-            <GlassButton
-              variant="success"
-              size="lg"
-              onClick={() => emit('trap_reset_game', {})}
-              className="w-full"
-            >
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8 }} className="relative z-30">
+            <GlassButton variant="success" size="lg" onClick={() => emit('trap_reset_game', {})} className="w-full">
               🔄 العب تاني
             </GlassButton>
           </motion.div>
@@ -2070,7 +1630,8 @@ export default function TrapOpponent({
   // MAIN RENDER
   // ============================================================
   return (
-    <div dir="rtl" className="relative min-h-screen text-white overflow-hidden">
+    <div dir="rtl" className="tr-root relative min-h-screen overflow-hidden" style={{ color: K.text }}>
+      <FontStyle />
       <BackgroundFX answeringTeam={answeringTeam} />
 
       {renderHUD()}
@@ -2078,53 +1639,31 @@ export default function TrapOpponent({
       <div className="relative z-10 pt-6 pb-12">
         <AnimatePresence mode="wait">
           {phase === 'lobby' && (
-            <PhaseWrapper phaseKey="lobby">
-              {me.isAdmin ? renderAdminLobby() : renderPlayerLobby()}
-            </PhaseWrapper>
+            <PhaseWrapper phaseKey="lobby">{me.isAdmin ? renderAdminLobby() : renderPlayerLobby()}</PhaseWrapper>
           )}
           {phase === 'dice' && <PhaseWrapper phaseKey="dice">{renderDice()}</PhaseWrapper>}
-          {phase === 'ready' && (
-            <PhaseWrapper phaseKey="ready">{renderReady()}</PhaseWrapper>
-          )}
-          {phase === 'preview' && (
-            <PhaseWrapper phaseKey="preview">{renderPreview()}</PhaseWrapper>
-          )}
-          {phase === 'writing' && (
-            <PhaseWrapper phaseKey="writing">{renderWriting()}</PhaseWrapper>
-          )}
-          {phase === 'choosing' && (
-            <PhaseWrapper phaseKey="choosing">{renderChoosing()}</PhaseWrapper>
-          )}
-          {phase === 'reveal' && (
-            <PhaseWrapper phaseKey="reveal">{renderReveal()}</PhaseWrapper>
-          )}
-          {phase === 'gameover' && (
-            <PhaseWrapper phaseKey="gameover">{renderGameOver()}</PhaseWrapper>
-          )}
+          {phase === 'ready' && <PhaseWrapper phaseKey="ready">{renderReady()}</PhaseWrapper>}
+          {phase === 'preview' && <PhaseWrapper phaseKey="preview">{renderPreview()}</PhaseWrapper>}
+          {phase === 'writing' && <PhaseWrapper phaseKey="writing">{renderWriting()}</PhaseWrapper>}
+          {phase === 'choosing' && <PhaseWrapper phaseKey="choosing">{renderChoosing()}</PhaseWrapper>}
+          {phase === 'reveal' && <PhaseWrapper phaseKey="reveal">{renderReveal()}</PhaseWrapper>}
+          {phase === 'gameover' && <PhaseWrapper phaseKey="gameover">{renderGameOver()}</PhaseWrapper>}
         </AnimatePresence>
       </div>
 
       <AnimatePresence>
         {error && (
           <motion.div
-            initial={{ opacity: 0, y: -50, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -50, scale: 0.9 }}
+            initial={{ opacity: 0, y: -50 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -50 }}
             className="fixed top-4 left-1/2 -translate-x-1/2 z-50"
           >
-            <div className="rounded-2xl p-[1.5px] overflow-hidden">
-              <motion.div
-                className="absolute inset-[-150%]"
-                style={{
-                  background:
-                    'conic-gradient(from 0deg, transparent 0%, #ef4444 20%, #fbbf24 40%, transparent 60%)',
-                }}
-                animate={{ rotate: 360 }}
-                transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
-              />
-              <div className="relative rounded-2xl bg-[#0a0a1a] px-6 py-3 font-bold">
-                ⚠️ {error}
-              </div>
+            <div
+              className="rounded-lg px-6 py-3 font-bold"
+              style={{ background: K.warn, color: K.bg, boxShadow: `0 0 30px -6px ${K.warn}` }}
+            >
+              ⚠️ {error}
             </div>
           </motion.div>
         )}

@@ -22,6 +22,9 @@ import SwordRound from './SwordRound';
 import HangmanRound from './HangmanRound';
 import ReverseAudioRound from './ReverseAudioRound';
 import FootballAuctionRound from './FootballAuctionRound';
+import PenaltyDuelRound from './PenaltyDuelRound';
+import FootballClubsRound from './FootballClubsRound';
+import FootballCluesRound from './FootballCluesRound';
 import { GOLD, BG_GRADIENT, GLASS, BTN_PRIMARY, BTN_OUTLINE } from '../theme/goldenNoir';
 
 const labelStyle = {
@@ -139,6 +142,37 @@ const AdminPanel = ({
     }
   }, [selectedCategory, onPlayQuestion]);
 
+  useEffect(() => {
+    if (selectedCategory === 'penalty-duel' && currentQuestion?.category !== 'penalty-duel') {
+      onPlayQuestion({ id: 'penalty-duel', category: 'penalty-duel', text: 'ركلات الترجيح', answer: '' });
+    }
+  }, [selectedCategory, currentQuestion, onPlayQuestion]);
+
+  useEffect(() => {
+    if (selectedCategory === 'football-clubs' && currentQuestion?.category !== 'football-clubs') {
+      onPlayQuestion({ id: 'football-clubs', category: 'football-clubs', text: 'أندية اللاعبين', answer: '' });
+    }
+  }, [selectedCategory, currentQuestion, onPlayQuestion]);
+
+  // Launch
+  useEffect(() => {
+    if (selectedCategory === 'football-clues' && currentQuestion?.category !== 'football-clues') {
+      onPlayQuestion({ id: 'football-clues', category: 'football-clues', text: 'تخمين اللاعب', answer: '' });
+      socket.emit('football_clues_start', { roomCode });
+    }
+  }, [selectedCategory, currentQuestion, socket, roomCode, onPlayQuestion]);
+
+  // ← Back to lobby (admin only)
+  useEffect(() => {
+    const handleBack = () => {
+      onCategorySelect(null);
+      onSubcategorySelect(null);
+      onPlayQuestion({ id: null, category: null, text: '', answer: '' });
+    };
+    socket.on('football_clues_back_to_lobby', handleBack);
+    return () => socket.off('football_clues_back_to_lobby', handleBack);
+  }, [socket, onCategorySelect, onSubcategorySelect, onPlayQuestion]);
+
   
 
   // ====== Fullscreen game returns (unchanged) ======
@@ -215,6 +249,43 @@ const AdminPanel = ({
         playerId={playerId} isAdmin={true}
         onLeaveRoom={handleExitReverseAudio}
         onScoreChange={onScoreChange}
+      />
+    );
+  }
+
+  if (currentQuestion?.category === 'penalty-duel') {
+    return (
+      <PenaltyDuelRound
+        socket={socket}
+        roomCode={roomCode}
+        playerId={playerId}
+        playerName={playerName}
+        isAdmin={true}
+        players={players}
+        onGameEnd={() => { onCategorySelect(null); onPlayQuestion(null); }}
+      />
+    );
+  }
+
+  if (currentQuestion?.category === 'football-clubs') {
+    return (
+      <FootballClubsRound
+        socket={socket} roomCode={roomCode} playerId={playerId} playerName={playerName}
+        isAdmin={true} players={players}
+        onGameEnd={() => { onCategorySelect(null); onPlayQuestion(null); }}
+      />
+    );
+  }
+
+  if (currentQuestion?.category === 'football-clues') {
+    return (
+      <FootballCluesRound
+        socket={socket}
+        roomCode={roomCode}
+        playerId={playerId}
+        playerName={playerName}
+        isAdmin={true}
+        players={players}
       />
     );
   }
